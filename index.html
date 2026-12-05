@@ -53,7 +53,6 @@
     #matrix-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; opacity: 0; transition: opacity 0.5s; }
     #matrix-canvas.active { opacity: 0.35; }
     
-    /* ЧИТ-МЕНЮ GLaDOS */
     #glados-menu { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.9); width: 420px; max-width: 92vw; max-height: 85vh; background: linear-gradient(180deg, rgba(20,10,5,0.97), rgba(10,5,2,0.97)); border: 2px solid #ff8c00; border-radius: 12px; box-shadow: 0 0 40px rgba(255, 140, 0, 0.6), inset 0 0 40px rgba(255, 140, 0, 0.1); z-index: 200; display: none; flex-direction: column; overflow: hidden; opacity: 0; transition: opacity 0.3s, transform 0.3s; font-family: 'Courier New', monospace; }
     #glados-menu.open { display: flex; opacity: 1; transform: translate(-50%, -50%) scale(1); }
     #glados-header { background: linear-gradient(90deg, rgba(255,140,0,0.2), rgba(255,140,0,0.05)); padding: 12px 16px; border-bottom: 1px solid rgba(255, 140, 0, 0.4); display: flex; justify-content: space-between; align-items: center; cursor: grab; }
@@ -173,17 +172,9 @@
         setTimeout(() => playTone(150, 0.4, 'sawtooth', 0.1), 150);
       }
 
-      // ==================== АНТИЧИТ ====================
       const anticheat = {
-        clicks: [],
-        warning: 0,
-        penaltyTimer: 0,
-        lastWarning: 0,
-        enabled: true,
-        MAX_CPS: 18,
-        WINDOW: 1000,
-        PENALTY_TIME: 3,
-        WARN_THRESHOLD: 3
+        clicks: [], warning: 0, penaltyTimer: 0, lastWarning: 0, enabled: true,
+        MAX_CPS: 18, WINDOW: 1000, PENALTY_TIME: 3, WARN_THRESHOLD: 3
       };
 
       function updateAntiCheat(now) {
@@ -191,10 +182,7 @@
         while (anticheat.clicks.length && now - anticheat.clicks[0] > anticheat.WINDOW) {
           anticheat.clicks.shift();
         }
-        if (anticheat.penaltyTimer > 0) {
-          anticheat.penaltyTimer -= 0.05;
-          return 0;
-        }
+        if (anticheat.penaltyTimer > 0) { anticheat.penaltyTimer -= 0.05; return 0; }
         const cps = anticheat.clicks.length;
         if (cps > anticheat.MAX_CPS) {
           anticheat.warning++;
@@ -251,13 +239,20 @@
       const SAVE_KEY = 'neon_clicker_save_v6';
       function save() {
         try {
-          localStorage.setItem(SAVE_KEY, JSON.stringify({
+          const data = {
             score: state.score, totalClicks: state.totalClicks, totalEarned: state.totalEarned,
             clickPower: state.clickPower, autoRate: state.autoRate, maxCombo: state.maxCombo,
             prestigePoints: state.prestigePoints, goldenCollected: state.goldenCollected,
             soundOn: state.soundOn, usedCodes: state.usedCodes, cheats: state.cheats,
             upgrades: Object.fromEntries(Object.entries(state.upgrades).map(([k, v]) => [k, v.level]))
-          }));
+          };
+          localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+          if (window.firebaseDB && window.firebaseSet && window.firebaseRef) {
+            const dbRef = window.firebaseRef(window.firebaseDB, 'saves/player1');
+            window.firebaseSet(dbRef, data).then(() => {
+              console.log("☁️ Сохранено в Firebase");
+            }).catch(e => console.warn("Firebase save err", e));
+          }
         } catch (e) {}
       }
       function load() {
@@ -639,26 +634,22 @@
       function spawnGoldens(count) { for (let i = 0; i < count; i++) setTimeout(() => goldens.push(new Golden()), i * 150); }
       function spawnParticles(count) { for (let i = 0; i < count; i++) spawn(Math.random() * W, Math.random() * H, true); }
 
-      // Тортики
       let cakes = [];
       function startCakeRain() {
         for (let i = 0; i < 30; i++) {
           setTimeout(() => {
             cakes.push({
-              x: Math.random() * W,
-              y: -50,
+              x: Math.random() * W, y: -50,
               vy: 2 + Math.random() * 3,
               rot: Math.random() * Math.PI * 2,
               vrot: (Math.random() - 0.5) * 0.1,
-              size: 30 + Math.random() * 30,
-              life: 1
+              size: 30 + Math.random() * 30
             });
           }, i * 100);
         }
         showToast('🍰 ТОРТИКИ ПАДАЮТ!', 'secret');
         if (state.soundOn) soundSecret();
       }
-
       function updateCakes(dt) {
         for (let i = cakes.length - 1; i >= 0; i--) {
           const c = cakes[i];
@@ -667,17 +658,11 @@
           if (c.y > H + 100) cakes.splice(i, 1);
         }
       }
-
       function drawCakes() {
         for (const c of cakes) {
-          ctx.save();
-          ctx.translate(c.x, c.y);
-          ctx.rotate(c.rot);
-          ctx.font = `${c.size}px serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText('🍰', 0, 0);
-          ctx.restore();
+          ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+          ctx.font = `${c.size}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('🍰', 0, 0); ctx.restore();
         }
       }
 
@@ -737,7 +722,6 @@
       document.getElementById('glados-close').addEventListener('click', closeGLaDOS);
       gladosMenu.addEventListener('click', (e) => { if (e.target === gladosMenu) closeGLaDOS(); });
 
-      // Перетаскивание меню
       const header = document.getElementById('glados-header');
       let isDragging = false;
       let dragOffsetX = 0, dragOffsetY = 0;
@@ -997,13 +981,6 @@
     window.firebaseSet = set;
 
     console.log("✅ Firebase подключен успешно!");
-    
-    // Авто-сохранение в облако раз в 15 секунд (если есть firebaseDB)
-    setInterval(() => {
-      if (window.firebaseDB && window.saveToCloud) {
-        window.saveToCloud();
-      }
-    }, 15000);
   </script>
 </body>
 </html>
