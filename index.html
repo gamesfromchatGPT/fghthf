@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Неоновый кликер — Секреты</title>
+  <title>Неоновый кликер — GLaDOS</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body {
@@ -106,45 +106,25 @@
       transform: translateX(-4px);
       box-shadow: 0 0 20px rgba(120, 180, 255, 0.3);
     }
-    .upgrade.disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
+    .upgrade.disabled { opacity: 0.4; cursor: not-allowed; }
     .upgrade.disabled:hover {
       border-color: rgba(120, 180, 255, 0.3);
       transform: none;
       box-shadow: none;
     }
-    .upgrade .title {
-      font-size: 13px;
-      font-weight: 700;
-      margin-bottom: 2px;
-    }
-    .upgrade .desc {
-      font-size: 11px;
-      opacity: 0.6;
-      line-height: 1.3;
-    }
+    .upgrade .title { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+    .upgrade .desc { font-size: 11px; opacity: 0.6; line-height: 1.3; }
     .upgrade .cost {
-      position: absolute;
-      top: 8px;
-      right: 10px;
-      font-size: 11px;
-      font-weight: 700;
-      color: #8af;
+      position: absolute; top: 8px; right: 10px;
+      font-size: 11px; font-weight: 700; color: #8af;
       background: rgba(120, 180, 255, 0.15);
-      padding: 2px 6px;
-      border-radius: 4px;
+      padding: 2px 6px; border-radius: 4px;
     }
     .upgrade .level {
-      position: absolute;
-      bottom: 8px;
-      right: 10px;
-      font-size: 10px;
-      opacity: 0.5;
+      position: absolute; bottom: 8px; right: 10px;
+      font-size: 10px; opacity: 0.5;
     }
 
-    /* Престиж */
     #btnPrestige {
       background: linear-gradient(135deg, rgba(200, 100, 255, 0.2), rgba(120, 100, 255, 0.2));
       border: 1px solid rgba(200, 130, 255, 0.6);
@@ -164,30 +144,19 @@
     }
     #btnPrestige.disabled { opacity: 0.35; cursor: not-allowed; }
     #btnPrestige small {
-      display: block;
-      font-size: 11px;
-      font-weight: 500;
-      opacity: 0.7;
-      margin-top: 3px;
+      display: block; font-size: 11px; font-weight: 500;
+      opacity: 0.7; margin-top: 3px;
     }
 
-    /* Кнопки */
     #controls {
-      position: fixed;
-      bottom: 16px;
-      left: 16px;
-      display: flex;
-      gap: 8px;
-      z-index: 10;
+      position: fixed; bottom: 16px; left: 16px;
+      display: flex; gap: 8px; z-index: 10;
     }
     #controls button {
       background: rgba(20, 20, 40, 0.8);
       border: 1px solid rgba(120, 180, 255, 0.4);
-      color: #fff;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font: 600 12px system-ui;
-      cursor: pointer;
+      color: #fff; padding: 8px 14px; border-radius: 8px;
+      font: 600 12px system-ui; cursor: pointer;
       backdrop-filter: blur(8px);
       transition: all 0.15s;
     }
@@ -196,13 +165,9 @@
       box-shadow: 0 0 16px rgba(120, 180, 255, 0.4);
     }
 
-    /* Всплывающие +N */
     .float {
-      position: fixed;
-      font-weight: 800;
-      font-size: 20px;
-      pointer-events: none;
-      z-index: 20;
+      position: fixed; font-weight: 800; font-size: 20px;
+      pointer-events: none; z-index: 20;
       animation: floatUp 1s ease-out forwards;
       text-shadow: 0 0 10px currentColor;
     }
@@ -212,35 +177,23 @@
       100% { transform: translate(-50%, -80px) scale(1.3); opacity: 0; }
     }
 
-    /* Статистика */
     #stats {
-      position: fixed;
-      bottom: 16px;
-      right: 16px;
+      position: fixed; bottom: 16px; right: 16px;
       font: 11px 'Courier New', monospace;
       color: rgba(255,255,255,0.5);
-      text-align: right;
-      line-height: 1.6;
-      z-index: 10;
-      pointer-events: none;
+      text-align: right; line-height: 1.6;
+      z-index: 10; pointer-events: none;
     }
     #stats b { color: rgba(200, 220, 255, 0.9); }
 
-    /* Toast */
     #toast {
-      position: fixed;
-      bottom: 80px;
-      left: 50%;
+      position: fixed; bottom: 80px; left: 50%;
       transform: translateX(-50%);
       background: rgba(20, 20, 40, 0.9);
-      border: 1px solid #8af;
-      color: #fff;
-      padding: 10px 20px;
-      border-radius: 8px;
+      border: 1px solid #8af; color: #fff;
+      padding: 10px 20px; border-radius: 8px;
       font: 600 13px system-ui;
-      z-index: 100;
-      pointer-events: none;
-      opacity: 0;
+      z-index: 100; pointer-events: none; opacity: 0;
       transition: opacity 0.3s, transform 0.3s;
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(-10px); }
@@ -248,31 +201,29 @@
     #toast.secret {
       border-color: #0f0;
       box-shadow: 0 0 24px rgba(0, 255, 0, 0.7);
-      color: #0f0;
+      color: #0f0; font-family: 'Courier New', monospace;
+    }
+    #toast.glaDOS {
+      border-color: #ff8c00;
+      box-shadow: 0 0 30px rgba(255, 140, 0, 0.8);
+      color: #ffb347;
       font-family: 'Courier New', monospace;
+      letter-spacing: 1px;
     }
 
-    /* Секретный ввод */
     #secret-input {
-      position: fixed;
-      bottom: 120px;
-      left: 50%;
+      position: fixed; bottom: 120px; left: 50%;
       transform: translateX(-50%);
       background: rgba(0, 0, 0, 0.8);
-      border: 2px solid #0f0;
-      border-radius: 6px;
+      border: 2px solid #0f0; border-radius: 6px;
       padding: 8px 16px;
       font: 700 14px 'Courier New', monospace;
-      color: #0f0;
-      z-index: 100;
-      opacity: 0;
-      transition: opacity 0.2s;
-      pointer-events: none;
+      color: #0f0; z-index: 100; opacity: 0;
+      transition: opacity 0.2s; pointer-events: none;
       box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
     }
     #secret-input.show { opacity: 1; }
 
-    /* Тряска */
     @keyframes shake {
       0%, 100% { transform: translate(0, 0); }
       20% { transform: translate(-4px, 2px); }
@@ -282,23 +233,187 @@
     }
     body.crit-shake { animation: shake 0.25s; }
 
-    /* Матричный дождь (canvas поверх) */
     #matrix-canvas {
-      position: fixed;
-      top: 0; left: 0;
+      position: fixed; top: 0; left: 0;
       width: 100%; height: 100%;
-      pointer-events: none;
-      z-index: 50;
-      opacity: 0;
-      transition: opacity 0.5s;
+      pointer-events: none; z-index: 50;
+      opacity: 0; transition: opacity 0.5s;
     }
     #matrix-canvas.active { opacity: 0.35; }
+
+    /* ============ ЧИТ-МЕНЮ GLaDOS ============ */
+    #glados-menu {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      width: 420px;
+      max-width: 92vw;
+      max-height: 85vh;
+      background: linear-gradient(180deg, rgba(20,10,5,0.97), rgba(10,5,2,0.97));
+      border: 2px solid #ff8c00;
+      border-radius: 12px;
+      box-shadow: 
+        0 0 40px rgba(255, 140, 0, 0.6),
+        inset 0 0 40px rgba(255, 140, 0, 0.1);
+      z-index: 200;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      font-family: 'Courier New', monospace;
+    }
+    #glados-menu.open {
+      display: flex;
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    #glados-header {
+      background: linear-gradient(90deg, rgba(255,140,0,0.2), rgba(255,140,0,0.05));
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 140, 0, 0.4);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    #glados-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffb347;
+      letter-spacing: 2px;
+      text-shadow: 0 0 10px rgba(255, 140, 0, 0.8);
+    }
+    #glados-header .eye {
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: #ff8c00;
+      box-shadow: 0 0 15px #ff8c00;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.2); opacity: 0.7; }
+    }
+    #glados-close {
+      background: none;
+      border: 1px solid rgba(255, 140, 0, 0.5);
+      color: #ffb347;
+      width: 28px; height: 28px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 18px;
+      line-height: 1;
+      transition: all 0.15s;
+    }
+    #glados-close:hover {
+      background: rgba(255, 140, 0, 0.2);
+      border-color: #ff8c00;
+    }
+    #glados-body {
+      padding: 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    #glados-body::-webkit-scrollbar { width: 6px; }
+    #glados-body::-webkit-scrollbar-thumb {
+      background: rgba(255, 140, 0, 0.4);
+      border-radius: 3px;
+    }
+    .glados-section {
+      margin-bottom: 16px;
+    }
+    .glados-section h3 {
+      font-size: 11px;
+      color: #ff8c00;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      opacity: 0.8;
+    }
+    .glados-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: #e8d8c8;
+    }
+    .glados-row label {
+      flex: 1;
+      cursor: pointer;
+    }
+    .glados-row input[type="range"] {
+      flex: 1;
+      margin: 0 8px;
+      accent-color: #ff8c00;
+      cursor: pointer;
+    }
+    .glados-row .val {
+      width: 50px;
+      text-align: right;
+      color: #ffb347;
+      font-weight: 700;
+    }
+    .glados-btn {
+      background: rgba(255, 140, 0, 0.15);
+      border: 1px solid rgba(255, 140, 0, 0.5);
+      color: #ffb347;
+      padding: 8px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font: 700 11px 'Courier New', monospace;
+      letter-spacing: 1px;
+      transition: all 0.15s;
+      width: 100%;
+      margin-bottom: 6px;
+    }
+    .glados-btn:hover {
+      background: rgba(255, 140, 0, 0.3);
+      border-color: #ff8c00;
+      box-shadow: 0 0 15px rgba(255, 140, 0, 0.4);
+    }
+    .glados-btn.danger {
+      background: rgba(255, 0, 0, 0.15);
+      border-color: rgba(255, 60, 60, 0.5);
+      color: #ff6060;
+    }
+    .glados-btn.danger:hover {
+      background: rgba(255, 0, 0, 0.3);
+      border-color: #ff3030;
+      box-shadow: 0 0 15px rgba(255, 60, 60, 0.4);
+    }
+    .glados-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 6px 0;
+      font-size: 12px;
+      color: #e8d8c8;
+    }
+    .glados-toggle input {
+      accent-color: #ff8c00;
+      cursor: pointer;
+      width: 16px;
+      height: 16px;
+    }
+    .glados-quote {
+      font-size: 11px;
+      font-style: italic;
+      color: #ff8c00;
+      opacity: 0.7;
+      padding: 8px;
+      border-left: 2px solid #ff8c00;
+      margin-top: 12px;
+      line-height: 1.5;
+    }
 
     @media (max-width: 700px) {
       #score { font-size: 40px; }
       #shop { width: 200px; right: 8px; }
       .upgrade .desc { display: none; }
       #stats { display: none; }
+      #glados-menu { width: 92vw; }
     }
   </style>
 </head>
@@ -322,6 +437,65 @@
   <div id="stats"></div>
   <div id="toast"></div>
   <div id="secret-input"></div>
+
+  <!-- ============ ЧИТ-МЕНЮ GLaDOS ============ -->
+  <div id="glados-menu">
+    <div id="glados-header">
+      <h2>GLaDOS v3.11</h2>
+      <div class="eye"></div>
+      <button id="glados-close">×</button>
+    </div>
+    <div id="glados-body">
+      <div class="glados-section">
+        <h3>Управление</h3>
+        <div class="glados-row">
+          <label>Скорость клика</label>
+          <input type="range" id="cheat-power" min="1" max="1000" value="1">
+          <span class="val" id="cheat-power-val">1</span>
+        </div>
+        <div class="glados-row">
+          <label>Авто-доход /сек</label>
+          <input type="range" id="cheat-auto" min="0" max="10000" value="0">
+          <span class="val" id="cheat-auto-val">0</span>
+        </div>
+        <div class="glados-row">
+          <label>Крит шанс</label>
+          <input type="range" id="cheat-crit" min="0" max="100" value="0">
+          <span class="val" id="cheat-crit-val">0%</span>
+        </div>
+      </div>
+
+      <div class="glados-section">
+        <h3>Множители</h3>
+        <div class="glados-row">
+          <label>Множитель очков</label>
+          <input type="range" id="cheat-mult" min="1" max="1000" value="1">
+          <span class="val" id="cheat-mult-val">×1</span>
+        </div>
+        <div class="glados-toggle">
+          <input type="checkbox" id="cheat-god">
+          <label for="cheat-god">Бесконечные очки (GOD MODE)</label>
+        </div>
+        <div class="glados-toggle">
+          <input type="checkbox" id="cheat-instant">
+          <label for="cheat-instant">Мгновенная покупка</label>
+        </div>
+      </div>
+
+      <div class="glados-section">
+        <h3>Действия</h3>
+        <button class="glados-btn" id="cheat-gold">★ Золотой дождь (10)</button>
+        <button class="glados-btn" id="cheat-particles">✦ Взрыв частиц (500)</button>
+        <button class="glados-btn" id="cheat-maxup">⬆ Максимум всех апгрейдов</button>
+        <button class="glados-btn" id="cheat-score">💰 +1M очков</button>
+        <button class="glados-btn danger" id="cheat-reset">☠ Полный сброс</button>
+      </div>
+
+      <div class="glados-quote">
+        «The cake is a lie. Но очки — настоящие.»
+      </div>
+    </div>
+  </div>
 
   <script>
     (() => {
@@ -381,6 +555,23 @@
       function soundSecret() {
         [220, 330, 440, 550, 660, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.12, 'square', 0.05), i * 50));
       }
+      function soundGLaDOS() {
+        // Мрачный нисходящий аккорд — Portal-style
+        [440, 415, 392, 370, 349, 330, 311, 294].forEach((f, i) =>
+          setTimeout(() => playTone(f, 0.3, 'sawtooth', 0.04), i * 80)
+        );
+        // Синтез речи GLaDOS (браузерный TTS)
+        try {
+          if ('speechSynthesis' in window) {
+            const u = new SpeechSynthesisUtterance('Cheat menu activated. The cake is a lie.');
+            u.lang = 'en-US';
+            u.rate = 0.8;
+            u.pitch = 0.6;
+            u.volume = 0.5;
+            setTimeout(() => speechSynthesis.speak(u), 400);
+          }
+        } catch (e) {}
+      }
 
       // ==================== СОСТОЯНИЕ ====================
       const state = {
@@ -395,10 +586,19 @@
         prestigePoints: 0,
         goldenCollected: 0,
         soundOn: true,
-        // Секретные флаги
-        cheatActive: null,        // активный чит
+        cheatActive: null,
         cheatTimer: 0,
-        usedCodes: [],            // использованные коды
+        usedCodes: [],
+        // Читы GLaDOS
+        cheats: {
+          power: 1,
+          auto: 0,
+          crit: 0,
+          mult: 1,
+          godMode: false,
+          instantBuy: false,
+          menuUnlocked: false
+        },
         upgrades: {
           power:   { level: 0, baseCost: 10,    name: 'Сила клика',    desc: '+1 очко за клик',             mult: 1.15 },
           auto:    { level: 0, baseCost: 25,    name: 'Автокликер',    desc: '+0.5 очка в секунду',         mult: 1.18 },
@@ -410,7 +610,7 @@
       };
 
       // ==================== СОХРАНЕНИЕ ====================
-      const SAVE_KEY = 'neon_clicker_save_v3';
+      const SAVE_KEY = 'neon_clicker_save_v4';
 
       function save() {
         try {
@@ -425,6 +625,7 @@
             goldenCollected: state.goldenCollected,
             soundOn: state.soundOn,
             usedCodes: state.usedCodes,
+            cheats: state.cheats,
             upgrades: Object.fromEntries(
               Object.entries(state.upgrades).map(([k, v]) => [k, v.level])
             )
@@ -447,6 +648,7 @@
           if (typeof d.goldenCollected === 'number') state.goldenCollected = d.goldenCollected;
           if (typeof d.soundOn === 'boolean') state.soundOn = d.soundOn;
           if (Array.isArray(d.usedCodes)) state.usedCodes = d.usedCodes;
+          if (d.cheats) Object.assign(state.cheats, d.cheats);
           if (d.upgrades) {
             for (const k in state.upgrades) {
               if (typeof d.upgrades[k] === 'number') state.upgrades[k].level = d.upgrades[k];
@@ -459,15 +661,14 @@
       setInterval(save, 3000);
 
       // ==================== ЧАСТИЦЫ ====================
-      const MAX_PARTICLES = 600;
+      const MAX_PARTICLES = 800;
       const LINK_DIST = 70;
       let particles = [];
       let hue = 0;
 
       class Particle {
         constructor(x, y, burst = false, golden = false) {
-          this.x = x;
-          this.y = y;
+          this.x = x; this.y = y;
           this.size = Math.random() * 4 + 1.5;
           this.life = 1;
           this.golden = golden;
@@ -485,8 +686,7 @@
           this.x += this.vx * step;
           this.y += this.vy * step;
           const drag = Math.pow(0.96, step);
-          this.vx *= drag;
-          this.vy *= drag;
+          this.vx *= drag; this.vy *= drag;
           this.life -= this.decay * step;
           if (this.size > 0.2) this.size -= 0.08 * step;
         }
@@ -512,30 +712,23 @@
 
       class Golden {
         constructor() {
-          this.r = 20;
-          this.life = 6;
-          this.maxLife = 6;
+          this.r = 20; this.life = 6; this.maxLife = 6;
           this.x = 80 + Math.random() * (W - 160);
           this.y = 80 + Math.random() * (H - 160);
           this.phase = Math.random() * Math.PI * 2;
         }
-        update(dt) {
-          this.life -= dt;
-          this.phase += dt * 3;
-        }
+        update(dt) { this.life -= dt; this.phase += dt * 3; }
         draw() {
           const pulse = 1 + Math.sin(this.phase) * 0.15;
           const alpha = this.life < 1 ? this.life : 1;
           ctx.globalAlpha = alpha;
           ctx.save();
-          ctx.shadowBlur = 30;
-          ctx.shadowColor = '#ffd700';
+          ctx.shadowBlur = 30; ctx.shadowColor = '#ffd700';
           ctx.fillStyle = '#ffd700';
           ctx.beginPath();
           ctx.arc(this.x, this.y, this.r * pulse, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = '#fff';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(this.x, this.y, this.r * pulse + 3, 0, Math.PI * 2);
           ctx.stroke();
@@ -547,9 +740,7 @@
 
       function trySpawnGolden() {
         const bonus = 1 + state.upgrades.magnet.level * 0.5;
-        if (Math.random() < 0.15 * bonus) {
-          goldens.push(new Golden());
-        }
+        if (Math.random() < 0.15 * bonus) goldens.push(new Golden());
       }
 
       // ==================== СЕТКА ====================
@@ -576,8 +767,7 @@
               for (const q of cell) {
                 if (q === p) continue;
                 if (q.x < p.x || (q.x === p.x && q.y <= p.y)) continue;
-                const ddx = p.x - q.x;
-                const ddy = p.y - q.y;
+                const ddx = p.x - q.x, ddy = p.y - q.y;
                 const dist = Math.hypot(ddx, ddy);
                 if (dist < LINK_DIST) {
                   const a = (1 - dist / LINK_DIST) * 0.5;
@@ -619,7 +809,7 @@
         toastEl.textContent = text;
         toastEl.className = 'show ' + cls;
         clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => toastEl.className = '', 2200);
+        showToast._t = setTimeout(() => toastEl.className = '', 2500);
       }
 
       function updateHUD() {
@@ -630,13 +820,16 @@
         } else {
           comboEl.classList.remove('show');
         }
-        const totalRate = state.autoRate * boostMultiplier() * prestigeMultiplier();
+        const totalRate = state.autoRate * boostMultiplier() * prestigeMultiplier() * cheatMult();
         cpsEl.textContent = totalRate > 0 ? `+${fmt(totalRate)}/сек` : '';
         prestigeHud.textContent = state.prestigePoints > 0
           ? `★ ${state.prestigePoints} престиж`
           : '';
         if (state.cheatActive) {
           prestigeHud.textContent = `⚡ ${state.cheatActive} (${Math.ceil(state.cheatTimer)}с)`;
+        }
+        if (state.cheats.godMode) {
+          prestigeHud.textContent = '∞ GOD MODE ∞';
         }
       }
 
@@ -681,15 +874,14 @@
         shopEl.innerHTML = '';
         for (const key in state.upgrades) {
           const u = state.upgrades[key];
-          const cost = upgradeCost(key);
-          const canBuy = state.score >= cost;
-
+          const cost = state.cheats.instantBuy ? 0 : upgradeCost(key);
+          const canBuy = state.cheats.instantBuy || state.score >= cost;
           const div = document.createElement('div');
           div.className = 'upgrade' + (canBuy ? '' : ' disabled');
           div.innerHTML = `
             <div class="title">${u.name}</div>
             <div class="desc">${u.desc}</div>
-            <div class="cost">${fmt(cost)}</div>
+            <div class="cost">${state.cheats.instantBuy ? 'FREE' : fmt(cost)}</div>
             <div class="level">ур. ${u.level}</div>
           `;
           div.addEventListener('click', () => buyUpgrade(key));
@@ -709,36 +901,35 @@
       }
 
       function buyUpgrade(key) {
-        const cost = upgradeCost(key);
-        if (state.score < cost) { showToast('Не хватает очков'); return; }
+        const cost = state.cheats.instantBuy ? 0 : upgradeCost(key);
+        if (!state.cheats.instantBuy && state.score < cost) {
+          showToast('Не хватает очков'); return;
+        }
         state.score -= cost;
         state.upgrades[key].level++;
         if (key === 'power') state.clickPower += 1;
         if (key === 'auto') state.autoRate += 0.5;
         if (state.soundOn) soundBuy();
         showToast(`${state.upgrades[key].name} улучшен!`);
-        updateHUD();
-        renderShop();
-        save();
+        updateHUD(); renderShop(); save();
       }
 
-      // ==================== ПРЕСТИЖ ====================
+      // ==================== МНОЖИТЕЛИ ====================
       function calcPrestigePoints() {
         return Math.floor(Math.sqrt(state.totalEarned / 1e6));
       }
-      function boostMultiplier() {
-        return 1 + state.upgrades.boost.level * 0.1;
-      }
-      function prestigeMultiplier() {
-        return 1 + state.prestigePoints * 0.1;
-      }
+      function boostMultiplier() { return 1 + state.upgrades.boost.level * 0.1; }
+      function prestigeMultiplier() { return 1 + state.prestigePoints * 0.1; }
       function cheatMultiplier() {
-        // Читы добавляют множители
         if (state.cheatActive === 'MEGA') return 10;
         if (state.cheatActive === 'TURBO') return 3;
         if (state.cheatActive === 'INFINITY') return 100;
         return 1;
       }
+      function cheatMult() {
+        return state.cheats.mult * (state.cheats.godMode ? 1000 : 1);
+      }
+
       function doPrestige() {
         const pp = calcPrestigePoints();
         if (pp <= 0) { showToast('Нужно 1M заработанных'); return; }
@@ -759,7 +950,7 @@
 
       // ==================== КЛИК ====================
       function critChance() {
-        return Math.min(0.5, state.upgrades.crit.level * 0.05);
+        return Math.min(1, state.upgrades.crit.level * 0.05 + state.cheats.crit / 100);
       }
       function comboMultiplier() {
         const lvl = state.upgrades.combo.level;
@@ -774,13 +965,16 @@
         if (state.combo > state.maxCombo) state.maxCombo = state.combo;
 
         const comboMult = comboMultiplier();
-        let gain = state.clickPower * comboMult * boostMultiplier() * prestigeMultiplier() * cheatMultiplier();
+        let gain = (state.clickPower + state.cheats.power - 1)
+          * comboMult * boostMultiplier() * prestigeMultiplier()
+          * cheatMultiplier() * cheatMult();
 
         const isCrit = Math.random() < critChance();
         if (isCrit) gain *= 5;
         gain = Math.round(gain * 10) / 10;
         state.score += gain;
         state.totalEarned += gain;
+        if (state.cheats.godMode) state.score = 1e15;
 
         const color = isCrit ? '#ff6' : (hue > 180 ? '#8af' : '#f8a');
         floatText(x, y, '+' + fmt(gain) + (isCrit ? ' ✦' : ''), color, isCrit);
@@ -795,8 +989,7 @@
             setTimeout(() => document.body.classList.remove('crit-shake'), 250);
           } else { soundClick(); }
         }
-        updateHUD();
-        renderShop();
+        updateHUD(); renderShop();
       }
 
       // ==================== ВВОД ====================
@@ -804,9 +997,7 @@
         for (let i = goldens.length - 1; i >= 0; i--) {
           const g = goldens[i];
           if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < g.r + 10) {
-            collectGolden(g);
-            goldens.splice(i, 1);
-            return;
+            collectGolden(g); goldens.splice(i, 1); return;
           }
         }
         handleClick(e.clientX, e.clientY);
@@ -834,7 +1025,7 @@
 
       function collectGolden(g) {
         state.goldenCollected++;
-        const bonus = state.clickPower * 10 * boostMultiplier() * prestigeMultiplier() * cheatMultiplier();
+        const bonus = state.clickPower * 10 * boostMultiplier() * prestigeMultiplier() * cheatMultiplier() * cheatMult();
         state.score += bonus;
         state.totalEarned += bonus;
         floatText(g.x, g.y, '+' + fmt(bonus) + ' ★', '#ffd700', true);
@@ -845,13 +1036,17 @@
 
       // ==================== СЕКРЕТНЫЕ КОДЫ ====================
       const SECRET_CODES = {
-        'NEON':   { name: 'Неоновый взрыв',   effect: () => { activateCheat('NEON'); } },
-        'MEGA':   { name: 'Мега-множитель x10', effect: () => { activateCheat('MEGA'); } },
-        'TURBO':  { name: 'Турбо x3',          effect: () => { activateCheat('TURBO'); } },
-        'INFINITY': { name: 'Бесконечность x100', effect: () => { activateCheat('INFINITY'); } },
-        'GOLD':   { name: 'Золотая лихорадка', effect: () => { spawnGoldens(5); } },
-        'STAR':   { name: 'Звёздный дождь',    effect: () => { spawnParticles(200); } },
-        'RESET':  { name: 'Сброс читов',       effect: () => { state.cheatActive = null; state.cheatTimer = 0; showToast('Читы сброшены', 'secret'); } }
+        'NEON': { name: 'Неоновый взрыв', effect: () => activateCheat('NEON') },
+        'MEGA': { name: 'Мега-множитель x10', effect: () => activateCheat('MEGA') },
+        'TURBO': { name: 'Турбо x3', effect: () => activateCheat('TURBO') },
+        'INFINITY': { name: 'Бесконечность x100', effect: () => activateCheat('INFINITY') },
+        'GOLD': { name: 'Золотая лихорадка', effect: () => spawnGoldens(5) },
+        'STAR': { name: 'Звёздный дождь', effect: () => spawnParticles(200) },
+        'RESET': { name: 'Сброс читов', effect: () => {
+          state.cheatActive = null; state.cheatTimer = 0;
+          showToast('Читы сброшены', 'secret');
+        }},
+        'GLaDOS': { name: 'Чит-меню GLaDOS', effect: () => openGLaDOS(), secret: true }
       };
 
       function activateCheat(type) {
@@ -859,7 +1054,6 @@
         state.cheatActive = type;
         state.cheatTimer = durations[type] || 15;
         if (type === 'NEON') {
-          // Включаем матричный дождь
           matrixCanvas.classList.add('active');
           setTimeout(() => matrixCanvas.classList.remove('active'), 15000);
         }
@@ -869,17 +1063,13 @@
 
       function spawnGoldens(count) {
         for (let i = 0; i < count; i++) {
-          setTimeout(() => {
-            goldens.push(new Golden());
-          }, i * 150);
+          setTimeout(() => goldens.push(new Golden()), i * 150);
         }
       }
 
       function spawnParticles(count) {
         for (let i = 0; i < count; i++) {
-          const x = Math.random() * W;
-          const y = Math.random() * H;
-          spawn(x, y, true);
+          spawn(Math.random() * W, Math.random() * H, true);
         }
       }
 
@@ -888,51 +1078,157 @@
       let codeTimer = null;
 
       function handleKeyPress(e) {
-        // Пропускаем, если фокус в input
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'Escape') {
+          const menu = document.getElementById('glados-menu');
+          if (menu.classList.contains('open')) { closeGLaDOS(); return; }
+        }
 
-        const key = e.key.toUpperCase();
-        if (key.length === 1 && key >= 'A' && key <= 'Z') {
+        const key = e.key;
+        // Разрешаем буквы в любом регистре
+        if (key.length === 1 && /[a-zA-Z]/.test(key)) {
           codeBuffer += key;
           clearTimeout(codeTimer);
-          codeTimer = setTimeout(() => { codeBuffer = ''; }, 1500);
+          codeTimer = setTimeout(() => { codeBuffer = ''; secretInput.classList.remove('show'); }, 1500);
 
           secretInput.textContent = codeBuffer;
           secretInput.classList.add('show');
 
-          // Проверяем код
-          if (SECRET_CODES[codeBuffer]) {
-            const code = SECRET_CODES[codeBuffer];
-            if (state.usedCodes.includes(codeBuffer)) {
-              showToast(`Код ${codeBuffer} уже использован`, 'secret');
-            } else {
-              state.usedCodes.push(codeBuffer);
-              code.effect();
-              showToast(`🔓 Код "${codeBuffer}" активирован!`, 'secret');
-              save();
+          // Проверяем код (регистронезависимо для GLaDOS)
+          for (const code in SECRET_CODES) {
+            if (codeBuffer.toUpperCase() === code.toUpperCase()) {
+              const c = SECRET_CODES[code];
+              if (state.usedCodes.includes(code) && !c.secret) {
+                showToast(`Код ${code} уже использован`, 'secret');
+              } else {
+                if (!state.usedCodes.includes(code)) state.usedCodes.push(code);
+                c.effect();
+                showToast(`🔓 Код "${code}" активирован!`, code === 'GLaDOS' ? 'glaDOS' : 'secret');
+                save();
+              }
+              codeBuffer = '';
+              secretInput.classList.remove('show');
+              clearTimeout(codeTimer);
+              return;
             }
-            codeBuffer = '';
-            secretInput.classList.remove('show');
-            clearTimeout(codeTimer);
           }
         }
       }
 
       window.addEventListener('keydown', handleKeyPress);
 
+      // ==================== ЧИТ-МЕНЮ GLaDOS ====================
+      const gladosMenu = document.getElementById('glados-menu');
+
+      function openGLaDOS() {
+        state.cheats.menuUnlocked = true;
+        gladosMenu.classList.add('open');
+        if (state.soundOn) soundGLaDOS();
+        syncGLaDOSUI();
+      }
+
+      function closeGLaDOS() {
+        gladosMenu.classList.remove('open');
+      }
+
+      document.getElementById('glados-close').addEventListener('click', closeGLaDOS);
+
+      // Закрытие по клику вне меню
+      gladosMenu.addEventListener('click', (e) => {
+        if (e.target === gladosMenu) closeGLaDOS();
+      });
+
+      // Синхронизация UI
+      function syncGLaDOSUI() {
+        const cp = document.getElementById('cheat-power');
+        const ca = document.getElementById('cheat-auto');
+        const cc = document.getElementById('cheat-crit');
+        const cm = document.getElementById('cheat-mult');
+        const cg = document.getElementById('cheat-god');
+        const ci = document.getElementById('cheat-instant');
+
+        cp.value = state.cheats.power;
+        ca.value = state.cheats.auto;
+        cc.value = state.cheats.crit;
+        cm.value = state.cheats.mult;
+        cg.checked = state.cheats.godMode;
+        ci.checked = state.cheats.instantBuy;
+
+        document.getElementById('cheat-power-val').textContent = state.cheats.power;
+        document.getElementById('cheat-auto-val').textContent = state.cheats.auto;
+        document.getElementById('cheat-crit-val').textContent = state.cheats.crit + '%';
+        document.getElementById('cheat-mult-val').textContent = '×' + state.cheats.mult;
+      }
+
+      // Слайдеры
+      document.getElementById('cheat-power').addEventListener('input', (e) => {
+        state.cheats.power = +e.target.value;
+        document.getElementById('cheat-power-val').textContent = state.cheats.power;
+        updateHUD(); save();
+      });
+      document.getElementById('cheat-auto').addEventListener('input', (e) => {
+        state.cheats.auto = +e.target.value;
+        document.getElementById('cheat-auto-val').textContent = state.cheats.auto;
+        updateHUD(); save();
+      });
+      document.getElementById('cheat-crit').addEventListener('input', (e) => {
+        state.cheats.crit = +e.target.value;
+        document.getElementById('cheat-crit-val').textContent = state.cheats.crit + '%';
+        save();
+      });
+      document.getElementById('cheat-mult').addEventListener('input', (e) => {
+        state.cheats.mult = +e.target.value;
+        document.getElementById('cheat-mult-val').textContent = '×' + state.cheats.mult;
+        updateHUD(); save();
+      });
+
+      // Чекбоксы
+      document.getElementById('cheat-god').addEventListener('change', (e) => {
+        state.cheats.godMode = e.target.checked;
+        if (state.cheats.godMode) state.score = 1e15;
+        updateHUD(); save();
+      });
+      document.getElementById('cheat-instant').addEventListener('change', (e) => {
+        state.cheats.instantBuy = e.target.checked;
+        renderShop(); save();
+      });
+
+      // Кнопки-действия
+      document.getElementById('cheat-gold').addEventListener('click', () => {
+        spawnGoldens(10);
+        showToast('★ Золотой дождь!', 'glaDOS');
+      });
+      document.getElementById('cheat-particles').addEventListener('click', () => {
+        spawnParticles(500);
+        showToast('✦ Взрыв частиц!', 'glaDOS');
+      });
+      document.getElementById('cheat-maxup').addEventListener('click', () => {
+        for (const k in state.upgrades) state.upgrades[k].level += 10;
+        state.clickPower += 10;
+        state.autoRate += 5;
+        showToast('⬆ Все апгрейды +10', 'glaDOS');
+        updateHUD(); renderShop(); save();
+      });
+      document.getElementById('cheat-score').addEventListener('click', () => {
+        state.score += 1e6;
+        state.totalEarned += 1e6;
+        showToast('💰 +1M очков', 'glaDOS');
+        updateHUD(); save();
+      });
+      document.getElementById('cheat-reset').addEventListener('click', () => {
+        if (!confirm('Полный сброс всего прогресса?')) return;
+        localStorage.removeItem(SAVE_KEY);
+        location.reload();
+      });
+
       // ==================== МАТРИЧНЫЙ ДОЖДЬ ====================
       const matrixChars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ';
       let matrixDrops = [];
-      let matrixActive = false;
-
       function initMatrix() {
         matrixDrops = [];
         const cols = Math.floor(W / 16);
-        for (let i = 0; i < cols; i++) {
-          matrixDrops[i] = Math.random() * H;
-        }
+        for (let i = 0; i < cols; i++) matrixDrops[i] = Math.random() * H;
       }
-
       function drawMatrix() {
         if (!matrixCanvas.classList.contains('active')) return;
         mctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
@@ -940,34 +1236,27 @@
         mctx.font = '16px monospace';
         for (let i = 0; i < matrixDrops.length; i++) {
           const char = matrixChars[Math.floor(Math.random() * matrixChars.length)];
-          const x = i * 16;
-          const y = matrixDrops[i];
+          const x = i * 16, y = matrixDrops[i];
           mctx.fillStyle = Math.random() > 0.95 ? '#fff' : '#0f0';
           mctx.fillText(char, x, y);
           matrixDrops[i] += 4;
-          if (matrixDrops[i] > H && Math.random() > 0.98) {
-            matrixDrops[i] = 0;
-          }
+          if (matrixDrops[i] > H && Math.random() > 0.98) matrixDrops[i] = 0;
         }
       }
 
       // ==================== СБРОС ====================
       document.getElementById('btnReset').addEventListener('click', () => {
-        if (!confirm('Сбросить ВЕСЬ прогресс, включая престиж и коды?')) return;
+        if (!confirm('Сбросить ВЕСЬ прогресс?')) return;
         localStorage.removeItem(SAVE_KEY);
-        state.score = 0;
-        state.totalClicks = 0;
-        state.totalEarned = 0;
-        state.clickPower = 1;
-        state.autoRate = 0;
-        state.combo = 0;
-        state.comboTimer = 0;
-        state.maxCombo = 0;
-        state.prestigePoints = 0;
-        state.goldenCollected = 0;
-        state.usedCodes = [];
-        state.cheatActive = null;
-        state.cheatTimer = 0;
+        state.score = 0; state.totalClicks = 0; state.totalEarned = 0;
+        state.clickPower = 1; state.autoRate = 0;
+        state.combo = 0; state.comboTimer = 0; state.maxCombo = 0;
+        state.prestigePoints = 0; state.goldenCollected = 0;
+        state.usedCodes = []; state.cheatActive = null; state.cheatTimer = 0;
+        state.cheats = {
+          power: 1, auto: 0, crit: 0, mult: 1,
+          godMode: false, instantBuy: false, menuUnlocked: false
+        };
         for (const k in state.upgrades) state.upgrades[k].level = 0;
         updateHUD(); updateStats(); renderShop();
         showToast('Прогресс сброшен');
@@ -981,7 +1270,6 @@
         const dt = Math.min((now - lastTime) / 1000, 0.05);
         lastTime = now;
 
-        // Таймер чита
         if (state.cheatTimer > 0) {
           state.cheatTimer -= dt;
           if (state.cheatTimer <= 0) {
@@ -993,20 +1281,19 @@
           }
         }
 
-        // Пассивный доход
-        if (state.autoRate > 0) {
-          const gain = state.autoRate * boostMultiplier() * prestigeMultiplier() * cheatMultiplier() * dt;
+        if (state.autoRate > 0 || state.cheats.auto > 0) {
+          const totalAuto = state.autoRate + state.cheats.auto;
+          const gain = totalAuto * boostMultiplier() * prestigeMultiplier() * cheatMultiplier() * cheatMult() * dt;
           state.score += gain;
           state.totalEarned += gain;
         }
+        if (state.cheats.godMode) state.score = 1e15;
 
-        // Комбо
         if (state.comboTimer > 0) {
           state.comboTimer -= dt;
           if (state.comboTimer <= 0) state.combo = 0;
         }
 
-        // Золотые
         goldenTimer += dt;
         if (goldenTimer >= nextGoldenTime) {
           goldenTimer = 0;
@@ -1018,20 +1305,16 @@
           if (goldens[i].dead) goldens.splice(i, 1);
         }
 
-        // HUD раз в 100мс
         animate._acc = (animate._acc || 0) + dt;
         if (animate._acc > 0.1) {
           animate._acc = 0;
-          updateHUD();
-          updateStats();
+          updateHUD(); updateStats();
         }
 
-        // Шлейф
         ctx.globalCompositeOperation = 'source-over';
         ctx.fillStyle = 'rgba(5, 5, 10, 0.2)';
         ctx.fillRect(0, 0, W, H);
 
-        // Частицы
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.update(dt);
@@ -1043,10 +1326,7 @@
         drawLinks();
         ctx.globalCompositeOperation = 'source-over';
 
-        // Золотые
         for (const g of goldens) g.draw();
-
-        // Матричный дождь
         drawMatrix();
 
         hue = (hue + 1.5) % 360;
