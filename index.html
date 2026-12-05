@@ -92,7 +92,10 @@
     <div id="prestige-hud"></div>
   </div>
   <div id="shop"></div>
-  <div id="controls"><button id="btnReset">Сброс</button></div>
+  <div id="controls">
+    <button id="btnReset">Сброс</button>
+    <button id="btnCloudLoad" style="border-color:#0f0;color:#0f0;">☁️ Загрузить из облака</button>
+  </div>
   <div id="stats"></div>
   <div id="toast"></div>
   <div id="secret-input"></div>
@@ -236,6 +239,13 @@
         }
       };
 
+      // Уникальный ID игрока (генерируется один раз и хранится в localStorage)
+      let playerId = localStorage.getItem('neon_player_id');
+      if (!playerId) {
+        playerId = 'player_' + Math.random().toString(36).substring(2, 10);
+        localStorage.setItem('neon_player_id', playerId);
+      }
+
       const SAVE_KEY = 'neon_clicker_save_v6';
       function save() {
         try {
@@ -248,13 +258,15 @@
           };
           localStorage.setItem(SAVE_KEY, JSON.stringify(data));
           if (window.firebaseDB && window.firebaseSet && window.firebaseRef) {
-            const dbRef = window.firebaseRef(window.firebaseDB, 'saves/player1');
+            const dbRef = window.firebaseRef(window.firebaseDB, 'players/' + playerId);
             window.firebaseSet(dbRef, data).then(() => {
-              console.log("☁️ Сохранено в Firebase");
+              console.log("☁️ Сохранено в Firebase (ID:", playerId, ")");
             }).catch(e => console.warn("Firebase save err", e));
           }
         } catch (e) {}
       }
+      
+      // Загрузка локальных данных
       function load() {
         try {
           const raw = localStorage.getItem(SAVE_KEY);
@@ -282,6 +294,71 @@
           return true;
         } catch (e) { return false; }
       }
+      
+      // Загрузка из Firebase по кнопке
+      async function loadFromCloud() {
+        if (!window.firebaseDB || !window.firebaseOnValue || !window.firebaseRef) {
+          showToast('Firebase ещё не загрузился', 'anticheat');
+          return;
+        }
+        const dbRef = window.firebaseRef(window.firebaseDB, 'players/' + playerId);
+        try {
+          const snapshot = await window.firebaseOnValue(dbRef);
+          const data = snapshot.val();
+          if (data) {
+            if (typeof data.score === 'number') state.score = data.score;
+            if (typeof data.totalClicks === 'number') state.totalClicks = data.totalClicks;
+            if (typeof data.totalEarned === 'number') state.totalEarned = data.totalEarned;
+            if (typeof data.clickPower === 'number') state.clickPower = data.clickPower;
+            if (typeof data.autoRate === 'number') state.autoRate = data.autoRate;
+            if (typeof data.maxCombo === 'number') state.maxCombo = data.maxCombo;
+            if (typeof data.prestigePoints === 'number') state.prestigePoints = data.prestigePoints;
+            if (typeof data.goldenCollected === 'number') state.goldenCollected = data.goldenCollected;
+            if (data.cheats) Object.assign(state.cheats, data.cheats);
+            if (data.upgrades) {
+              for (const k in state.upgrades) {
+                if (typeof data.upgrades[k] === 'number') state.upgrades[k].level = data.upgrades[k];
+              }
+            }
+            updateHUD(); updateStats(); renderShop();
+            showToast('☁️ Данные загружены из облака!', 'glaDOS');
+          } else {
+            showToast('В облаке нет данных для этого игрока', 'secret');
+          }
+        } catch (e) {
+          showToast('Ошибка загрузки из облака', 'anticheat');
+        }
+      }
+
+      // Слушаем изменения в реальном времени
+      function subscribeToCloud() {
+        if (!window.firebaseDB || !window.firebaseOnValue || !window.firebaseRef) {
+          setTimeout(subscribeToCloud, 1000);
+          return;
+        }
+        const dbRef = window.firebaseRef(window.firebaseDB, 'players/' + playerId);
+        window.firebaseOnValue(dbRef, (snapshot) => {
+          const data = snapshot.val();
+          if (data) {
+            // Обновляем только то, что изменилось (чтобы не сбрасывать локальные действия)
+            if (typeof data.score === 'number') state.score = data.score;
+            if (typeof data.totalClicks === 'number') state.totalClicks = data.totalClicks;
+            if (typeof data.totalEarned === 'number') state.totalEarned = data.totalEarned;
+            if (typeof data.clickPower === 'number') state.clickPower = data.clickPower;
+            if (typeof data.autoRate === 'number') state.autoRate = data.autoRate;
+            if (typeof data.maxCombo === 'number') state.maxCombo = data.maxCombo;
+            if (typeof data.prestigePoints === 'number') state.prestigePoints = data.prestigePoints;
+            if (typeof data.goldenCollected === 'number') state.goldenCollected = data.goldenCollected;
+            if (data.upgrades) {
+              for (const k in state.upgrades) {
+                if (typeof data.upgrades[k] === 'number') state.upgrades[k].level = data.upgrades[k];
+              }
+            }
+            updateHUD(); updateStats(); renderShop();
+          }
+        });
+      }
+      subscribeToCloud();
       setInterval(save, 3000);
 
       const MAX_PARTICLES = 800, LINK_DIST = 70;
@@ -843,6 +920,8 @@
         location.reload();
       });
 
+      document.getElementById('btnCloudLoad').addEventListener('click', loadFromCloud);
+
       const matrixChars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ';
       let matrixDrops = [];
       function initMatrix() {
@@ -960,7 +1039,7 @@
   <!-- Firebase Integration -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-app.js";
-    import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-database.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDn-VOFJHL_Ln05pcO73PqKwQOnDp2-F-Y",
@@ -979,6 +1058,7 @@
     window.firebaseDB = db;
     window.firebaseRef = ref;
     window.firebaseSet = set;
+    window.firebaseOnValue = onValue;
 
     console.log("✅ Firebase подключен успешно!");
   </script>
