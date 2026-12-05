@@ -116,9 +116,15 @@
         <div class="glados-toggle"><input type="checkbox" id="cheat-instant"><label for="cheat-instant">Мгновенная покупка</label></div>
       </div>
       <div class="glados-section">
-        <h3>Действия</h3>
+        <h3>Эффекты</h3>
         <button class="glados-btn" id="cheat-gold">★ Золотой дождь (10)</button>
-        <button class="glados-btn" id="cheat-particles">✦ Взрыв частиц (500)</button>
+        <button class="glados-btn" id="cheat-cake">🍰 Торт-дождь (30)</button>
+        <button class="glados-btn" id="cheat-matrix">🟩 Матрица (15с)</button>
+        <button class="glados-btn" id="cheat-stars">✦ Звёздный взрыв (500)</button>
+        <button class="glados-btn" id="cheat-neonstorm">⚡ Неоновый шторм (200 частиц)</button>
+      </div>
+      <div class="glados-section">
+        <h3>Действия</h3>
         <button class="glados-btn" id="cheat-maxup">⬆ Максимум всех апгрейдов</button>
         <button class="glados-btn" id="cheat-score">💰 +1M очков</button>
         <button class="glados-btn danger" id="cheat-reset">☠ Полный сброс</button>
@@ -239,7 +245,6 @@
         }
       };
 
-      // Уникальный ID игрока (генерируется один раз и хранится в localStorage)
       let playerId = localStorage.getItem('neon_player_id');
       if (!playerId) {
         playerId = 'player_' + Math.random().toString(36).substring(2, 10);
@@ -265,8 +270,7 @@
           }
         } catch (e) {}
       }
-      
-      // Загрузка локальных данных
+
       function load() {
         try {
           const raw = localStorage.getItem(SAVE_KEY);
@@ -294,8 +298,7 @@
           return true;
         } catch (e) { return false; }
       }
-      
-      // Загрузка из Firebase по кнопке
+
       async function loadFromCloud() {
         if (!window.firebaseDB || !window.firebaseOnValue || !window.firebaseRef) {
           showToast('Firebase ещё не загрузился', 'anticheat');
@@ -330,7 +333,6 @@
         }
       }
 
-      // Слушаем изменения в реальном времени
       function subscribeToCloud() {
         if (!window.firebaseDB || !window.firebaseOnValue || !window.firebaseRef) {
           setTimeout(subscribeToCloud, 1000);
@@ -340,7 +342,6 @@
         window.firebaseOnValue(dbRef, (snapshot) => {
           const data = snapshot.val();
           if (data) {
-            // Обновляем только то, что изменилось (чтобы не сбрасывать локальные действия)
             if (typeof data.score === 'number') state.score = data.score;
             if (typeof data.totalClicks === 'number') state.totalClicks = data.totalClicks;
             if (typeof data.totalEarned === 'number') state.totalEarned = data.totalEarned;
@@ -711,6 +712,7 @@
       function spawnGoldens(count) { for (let i = 0; i < count; i++) setTimeout(() => goldens.push(new Golden()), i * 150); }
       function spawnParticles(count) { for (let i = 0; i < count; i++) spawn(Math.random() * W, Math.random() * H, true); }
 
+      // Тортики
       let cakes = [];
       function startCakeRain() {
         for (let i = 0; i < 30; i++) {
@@ -741,6 +743,22 @@
           ctx.font = `${c.size}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('🍰', 0, 0); ctx.restore();
         }
+      }
+
+      // Неоновый шторм (много частиц)
+      function neonStorm() {
+        for (let i = 0; i < 200; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 10 + 2;
+          const p = new Particle(
+            Math.random() * W, Math.random() * H, true
+          );
+          p.vx = Math.cos(angle) * speed;
+          p.vy = Math.sin(angle) * speed;
+          particles.push(p);
+        }
+        showToast('⚡ НЕОНОВЫЙ ШТОРМ!', 'secret');
+        if (state.soundOn) soundSecret();
       }
 
       let codeBuffer = '';
@@ -901,8 +919,19 @@
         state.cheats.instantBuy = e.target.checked;
         renderShop(); save();
       });
+
+      // Новые кнопки эффектов
       document.getElementById('cheat-gold').addEventListener('click', () => { spawnGoldens(10); showToast('★ Золотой дождь!', 'glaDOS'); });
-      document.getElementById('cheat-particles').addEventListener('click', () => { spawnParticles(500); showToast('✦ Взрыв частиц!', 'glaDOS'); });
+      document.getElementById('cheat-cake').addEventListener('click', () => { startCakeRain(); });
+      document.getElementById('cheat-matrix').addEventListener('click', () => {
+        matrixCanvas.classList.add('active');
+        setTimeout(() => matrixCanvas.classList.remove('active'), 15000);
+        showToast('🟩 Матрица активирована на 15с', 'glaDOS');
+        if (state.soundOn) soundSecret();
+      });
+      document.getElementById('cheat-stars').addEventListener('click', () => { spawnParticles(500); showToast('✦ Звёздный взрыв!', 'glaDOS'); });
+      document.getElementById('cheat-neonstorm').addEventListener('click', () => { neonStorm(); });
+
       document.getElementById('cheat-maxup').addEventListener('click', () => {
         for (const k in state.upgrades) state.upgrades[k].level += 10;
         state.clickPower += 10; state.autoRate += 5;
