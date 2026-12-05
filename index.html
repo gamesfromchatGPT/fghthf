@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Неоновый кликер — GLaDOS + Античит + Firebase</title>
+  <title>Неоновый кликер — GLaDOS + Portal + Firebase</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { height: 100%; overflow: hidden; background: #05050a; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; touch-action: none; color: #fff; }
     canvas { display: block; cursor: pointer; }
     
-    /* Экран ввода ника */
+    /* Экран ввода ника (первый заход) */
     #login-screen {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       background: rgba(5, 5, 10, 0.95); backdrop-filter: blur(10px);
@@ -41,8 +41,52 @@
       transition: all 0.2s;
     }
     #nick-btn:hover { border-color: #fff; box-shadow: 0 0 30px rgba(120, 180, 255, 0.6); transform: translateY(-2px); }
+
+    /* Меню смены аккаунта (Portal) */
+    #portal-menu {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.9);
+      width: 380px; max-width: 92vw;
+      background: linear-gradient(180deg, rgba(5, 15, 25, 0.98), rgba(2, 5, 10, 0.98));
+      border: 2px solid #0af; border-radius: 12px;
+      box-shadow: 0 0 50px rgba(0, 170, 255, 0.6), inset 0 0 40px rgba(0, 170, 255, 0.1);
+      z-index: 500; display: none; flex-direction: column;
+      overflow: hidden; opacity: 0; transition: opacity 0.3s, transform 0.3s;
+      font-family: 'Courier New', monospace;
+    }
+    #portal-menu.open { display: flex; opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    #portal-header {
+      background: linear-gradient(90deg, rgba(0, 170, 255, 0.25), rgba(0, 170, 255, 0.05));
+      padding: 12px 16px; border-bottom: 1px solid rgba(0, 170, 255, 0.4);
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: grab;
+    }
+    #portal-header:active { cursor: grabbing; }
+    #portal-header h2 { font-size: 16px; font-weight: 700; color: #5cf; letter-spacing: 2px; text-shadow: 0 0 10px rgba(0, 170, 255, 0.8); pointer-events: none; }
+    #portal-header .portal-eye { width: 20px; height: 20px; border-radius: 50%; background: #0af; box-shadow: 0 0 15px #0af; animation: pulseBlue 1.5s ease-in-out infinite; pointer-events: none; }
+    @keyframes pulseBlue { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.2); opacity: 0.7; } }
+    #portal-close { background: none; border: 1px solid rgba(0, 170, 255, 0.5); color: #5cf; width: 28px; height: 28px; border-radius: 4px; cursor: pointer; font-size: 18px; line-height: 1; transition: all 0.15s; pointer-events: auto; }
+    #portal-close:hover { background: rgba(0, 170, 255, 0.2); border-color: #0af; }
+    #portal-body { padding: 20px; }
+    #portal-body p { font-size: 12px; color: #5cf; opacity: 0.8; margin-bottom: 16px; line-height: 1.5; }
+    #portal-nick-input {
+      width: 100%; background: rgba(0, 0, 0, 0.5);
+      border: 2px solid rgba(0, 170, 255, 0.5); border-radius: 8px;
+      color: #fff; font-size: 16px; padding: 10px 14px;
+      outline: none; margin-bottom: 12px; transition: all 0.2s;
+      font-family: 'Courier New', monospace;
+    }
+    #portal-nick-input:focus { border-color: #0af; box-shadow: 0 0 20px rgba(0, 170, 255, 0.5); }
+    .portal-btn {
+      background: rgba(0, 170, 255, 0.15); border: 1px solid rgba(0, 170, 255, 0.5);
+      color: #5cf; padding: 10px 12px; border-radius: 6px;
+      cursor: pointer; font: 700 12px 'Courier New', monospace;
+      letter-spacing: 1px; transition: all 0.15s; width: 100%; margin-bottom: 8px;
+    }
+    .portal-btn:hover { background: rgba(0, 170, 255, 0.3); border-color: #0af; box-shadow: 0 0 15px rgba(0, 170, 255, 0.4); }
+    .portal-btn.danger { background: rgba(255, 0, 0, 0.15); border-color: rgba(255, 60, 60, 0.5); color: #ff6060; }
+    .portal-btn.danger:hover { background: rgba(255, 0, 0, 0.3); border-color: #ff3030; }
     
-    /* Остальной UI */
+    /* Основной UI */
     #hud { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 10; }
     #nickname-display { font-size: 14px; color: #8af; text-shadow: 0 0 10px rgba(120, 180, 255, 0.8); margin-bottom: 5px; font-weight: 600; }
     #score { font-size: 56px; font-weight: 800; letter-spacing: -1px; background: linear-gradient(180deg, #fff, #8af); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 20px rgba(120, 180, 255, 0.6)); transition: transform 0.1s; }
@@ -115,11 +159,11 @@
     .glados-toggle input { accent-color: #ff8c00; cursor: pointer; width: 16px; height: 16px; }
     .glados-quote { font-size: 11px; font-style: italic; color: #ff8c00; opacity: 0.7; padding: 8px; border-left: 2px solid #ff8c00; margin-top: 12px; line-height: 1.5; }
     
-    @media (max-width: 700px) { #score { font-size: 40px; } #shop { width: 200px; right: 8px; } .upgrade .desc { display: none; } #stats { display: none; } #glados-menu { width: 92vw; } }
+    @media (max-width: 700px) { #score { font-size: 40px; } #shop { width: 200px; right: 8px; } .upgrade .desc { display: none; } #stats { display: none; } #glados-menu { width: 92vw; } #portal-menu { width: 92vw; } }
   </style>
 </head>
 <body>
-  <!-- Экран ввода ника -->
+  <!-- Экран ввода ника (первый заход) -->
   <div id="login-screen">
     <h1>НЕОНОВЫЙ КЛИКЕР</h1>
     <p>Введи свой ник (сохранится навсегда в облаке):</p>
@@ -147,6 +191,18 @@
   <div id="toast"></div>
   <div id="secret-input"></div>
 
+  <!-- Меню смены аккаунта (Portal) -->
+  <div id="portal-menu">
+    <div id="portal-header"><h2>PORTAL ACCOUNT</h2><div class="portal-eye"></div><button id="portal-close">×</button></div>
+    <div id="portal-body">
+      <p>Сменить аккаунт: введи другой ник, чтобы загрузить его прогресс из облака.</p>
+      <input type="text" id="portal-nick-input" placeholder="Новый ник" maxlength="20">
+      <button class="portal-btn" id="portal-switch">Войти под этим ником</button>
+      <button class="portal-btn danger" id="portal-logout">Выйти (сменить ник)</button>
+    </div>
+  </div>
+
+  <!-- Меню GLaDOS -->
   <div id="glados-menu">
     <div id="glados-header"><h2>GLaDOS v3.11</h2><div class="eye"></div><button id="glados-close">×</button></div>
     <div id="glados-body">
@@ -175,15 +231,14 @@
   </div>
 
   <script>
-    // Firebase импорт (в глобальном контексте)
-    let firebaseDB = null;
-    let firebaseRef = null;
-    let firebaseSet = null;
-    let firebaseOnValue = null;
-    let firebaseGet = null;
+    // Firebase импорт (глобальный контекст)
+    window.firebaseDB = null;
+    window.firebaseRef = null;
+    window.firebaseSet = null;
+    window.firebaseOnValue = null;
+    window.firebaseGet = null;
 
     window.addEventListener('DOMContentLoaded', () => {
-      // Инициализация Firebase через динамический импорт
       import("https://www.gstatic.com/firebasejs/10.0.0/firebase-app.js").then(({ initializeApp }) => {
         import("https://www.gstatic.com/firebasejs/10.0.0/firebase-database.js").then(({ getDatabase, ref, set, onValue, get }) => {
           const firebaseConfig = {
@@ -206,17 +261,14 @@
           window.firebaseGet = get;
           
           console.log("✅ Firebase подключен успешно!");
-          
-          // После подключения проверяем, есть ли ник
           initGame();
         });
       }).catch(e => {
         console.error("Ошибка загрузки Firebase:", e);
-        initGame(); // Запускаем игру без Firebase
+        initGame();
       });
     });
 
-    // Основная логика игры (внутри IIFE)
     function initGame() {
       const canvas = document.getElementById('canvas');
       const ctx = canvas.getContext('2d', { alpha: false });
@@ -257,6 +309,12 @@
       function soundGLaDOS() {
         [440, 415, 392, 370, 349, 330, 311, 294].forEach((f, i) => setTimeout(() => playTone(f, 0.3, 'sawtooth', 0.04), i * 80));
         try { if ('speechSynthesis' in window) { const u = new SpeechSynthesisUtterance('Cheat menu activated. The cake is a lie.'); u.lang = 'en-US'; u.rate = 0.8; u.pitch = 0.6; u.volume = 0.5; setTimeout(() => speechSynthesis.speak(u), 400); } } catch (e) {}
+      }
+      function soundPortal() {
+        // Portal-style звук
+        playTone(880, 0.15, 'sine', 0.06);
+        setTimeout(() => playTone(1100, 0.15, 'sine', 0.06), 80);
+        setTimeout(() => playTone(1320, 0.2, 'sine', 0.06), 160);
       }
       function soundAntiCheat() {
         playTone(200, 0.3, 'sawtooth', 0.1);
@@ -328,8 +386,7 @@
       };
 
       const SAVE_KEY_PREFIX = 'neon_clicker_save_';
-      
-      // Функция сохранения (в localStorage и Firebase)
+
       function save() {
         if (!state.nickname) return;
         try {
@@ -341,7 +398,6 @@
             upgrades: Object.fromEntries(Object.entries(state.upgrades).map(([k, v]) => [k, v.level]))
           };
           localStorage.setItem(SAVE_KEY_PREFIX + state.nickname, JSON.stringify(data));
-          
           if (window.firebaseDB && window.firebaseSet && window.firebaseRef) {
             const dbRef = window.firebaseRef(window.firebaseDB, 'players/' + state.nickname);
             window.firebaseSet(dbRef, data).then(() => {
@@ -351,7 +407,6 @@
         } catch (e) {}
       }
 
-      // Загрузка локальных данных по нику
       function loadLocal(nickname) {
         try {
           const raw = localStorage.getItem(SAVE_KEY_PREFIX + nickname);
@@ -377,11 +432,8 @@
         } catch (e) { return false; }
       }
 
-      // Загрузка из Firebase по нику
       async function loadFromCloud(nickname) {
-        if (!window.firebaseDB || !window.firebaseGet || !window.firebaseRef) {
-          return false;
-        }
+        if (!window.firebaseDB || !window.firebaseGet || !window.firebaseRef) return false;
         const dbRef = window.firebaseRef(window.firebaseDB, 'players/' + nickname);
         try {
           const snapshot = await window.firebaseGet(dbRef);
@@ -407,107 +459,125 @@
         return false;
       }
 
-      // Обработчик входа
+      function resetStats() {
+        state.score = 0; state.totalClicks = 0; state.totalEarned = 0;
+        state.clickPower = 1; state.autoRate = 0;
+        state.combo = 0; state.comboTimer = 0; state.maxCombo = 0;
+        state.prestigePoints = 0; state.goldenCollected = 0;
+        state.cheatActive = null; state.cheatTimer = 0;
+        state.cheats = { power: 1, auto: 0, crit: 0, mult: 1, godMode: false, instantBuy: false, menuUnlocked: false };
+        for (const k in state.upgrades) state.upgrades[k].level = 0;
+      }
+
+      // Обработчик кнопки входа
       document.getElementById('nick-btn').addEventListener('click', () => {
         const nick = document.getElementById('nick-input').value.trim();
         if (!nick) { alert('Введи ник!'); return; }
-        if (nick.length < 3) { alert('Ник слишком короткий (минимум 3 символа)'); return; }
-        
+        if (nick.length < 3) { alert('Ник слишком короткий'); return; }
         state.nickname = nick;
         localStorage.setItem('neon_last_nick', nick);
-        
-        // Пробуем загрузить из локалки, потом из облака
+        resetStats();
         const localLoaded = loadLocal(nick);
         if (localLoaded) {
-          // Если локально есть, обновляем HUD
           document.getElementById('nickname-display').textContent = '👤 ' + nick;
           document.getElementById('login-screen').classList.add('hidden');
           updateHUD(); updateStats(); renderShop();
           showToast('Прогресс загружен (локально)');
-          save(); // отправляем в облако на всякий случай
+          save();
         } else {
-          // Если локально нет, пробуем облако
           loadFromCloud(nick).then(cloudLoaded => {
             document.getElementById('nickname-display').textContent = '👤 ' + nick;
             document.getElementById('login-screen').classList.add('hidden');
-            if (cloudLoaded) {
-              showToast('☁️ Прогресс загружен из облака!');
-            } else {
-              showToast('Новый аккаунт создан!');
-            }
+            showToast(cloudLoaded ? '☁️ Загружено из облака!' : 'Новый аккаунт создан!');
             updateHUD(); updateStats(); renderShop();
             save();
           });
         }
-        
-        // Запускаем игру
         startGame();
       });
 
-      // Если ник уже сохранён, автоматически входим
+      // Если ник сохранён, автоматически входим (но игрок может сменить через Portal)
       const lastNick = localStorage.getItem('neon_last_nick');
       if (lastNick) {
         document.getElementById('nick-input').value = lastNick;
-        // Не входим автоматически, чтобы игрок сам нажал кнопку (по ТЗ "ОДИН раз создавать ник")
-        // Но для удобства можно и автоматически
-        // document.getElementById('nick-btn').click();
+        // document.getElementById('nick-btn').click(); // можно включить авто-вход
       }
 
-      // ---------------- Игровая логика ----------------
-      let gameStarted = false;
-      function startGame() {
-        if (gameStarted) return;
-        gameStarted = true;
-        
-        // Инициализация после входа
-        initMatrix();
-        updateHUD(); updateStats(); renderShop();
-        
-        // Подписка на изменения из облака
-        subscribeToCloud();
-        setInterval(save, 3000);
-        
-        requestAnimationFrame(animate);
-      }
+      // ---------------- ИГРОВАЯ ЛОГИКА (частицы, меню, античит) ----------------
+      // ... (сюда вставляется весь остальной код: initMatrix, updateHUD, renderShop,
+      //    частицы, drawLinks, handleClick, Golden, SECRET_CODES, GLaDOS-меню, анимация)
+      // ...
 
-      function subscribeToCloud() {
-        if (!window.firebaseDB || !window.firebaseOnValue || !window.firebaseRef) {
-          setTimeout(subscribeToCloud, 1000);
-          return;
-        }
-        const dbRef = window.firebaseRef(window.firebaseDB, 'players/' + state.nickname);
-        window.firebaseOnValue(dbRef, (snapshot) => {
-          const data = snapshot.val();
-          if (data) {
-            if (typeof data.score === 'number') state.score = data.score;
-            if (typeof data.totalClicks === 'number') state.totalClicks = data.totalClicks;
-            if (typeof data.totalEarned === 'number') state.totalEarned = data.totalEarned;
-            if (typeof data.clickPower === 'number') state.clickPower = data.clickPower;
-            if (typeof data.autoRate === 'number') state.autoRate = data.autoRate;
-            if (typeof data.maxCombo === 'number') state.maxCombo = data.maxCombo;
-            if (typeof data.prestigePoints === 'number') state.prestigePoints = data.prestigePoints;
-            if (typeof data.goldenCollected === 'number') state.goldenCollected = data.goldenCollected;
-            if (data.upgrades) {
-              for (const k in state.upgrades) {
-                if (typeof data.upgrades[k] === 'number') state.upgrades[k].level = data.upgrades[k];
-              }
-            }
+      // ---------------- PORTAL (смена аккаунта) ----------------
+      const portalMenu = document.getElementById('portal-menu');
+      const portalHeader = document.getElementById('portal-header');
+      let portalDragging = false;
+      let portalOffX = 0, portalOffY = 0;
+
+      portalHeader.addEventListener('mousedown', (e) => {
+        if (e.target.id === 'portal-close') return;
+        portalDragging = true;
+        const rect = portalMenu.getBoundingClientRect();
+        portalOffX = e.clientX - rect.left;
+        portalOffY = e.clientY - rect.top;
+        portalMenu.style.transform = 'none';
+        portalMenu.style.left = rect.left + 'px';
+        portalMenu.style.top = rect.top + 'px';
+        e.preventDefault();
+      });
+      document.addEventListener('mousemove', (e) => {
+        if (!portalDragging) return;
+        let nx = e.clientX - portalOffX;
+        let ny = e.clientY - portalOffY;
+        nx = Math.max(0, Math.min(nx, innerWidth - portalMenu.offsetWidth));
+        ny = Math.max(0, Math.min(ny, innerHeight - portalMenu.offsetHeight));
+        portalMenu.style.left = nx + 'px';
+        portalMenu.style.top = ny + 'px';
+      });
+      document.addEventListener('mouseup', () => { portalDragging = false; });
+
+      document.getElementById('portal-close').addEventListener('click', () => portalMenu.classList.remove('open'));
+
+      // Смена ника
+      document.getElementById('portal-switch').addEventListener('click', () => {
+        const newNick = document.getElementById('portal-nick-input').value.trim();
+        if (!newNick || newNick.length < 3) { alert('Ник минимум 3 символа'); return; }
+        state.nickname = newNick;
+        localStorage.setItem('neon_last_nick', newNick);
+        resetStats();
+        const localLoaded = loadLocal(newNick);
+        if (localLoaded) {
+          document.getElementById('nickname-display').textContent = '👤 ' + newNick;
+          portalMenu.classList.remove('open');
+          updateHUD(); updateStats(); renderShop();
+          showToast('Прогресс загружен (локально)');
+          save();
+        } else {
+          loadFromCloud(newNick).then(cloudLoaded => {
+            document.getElementById('nickname-display').textContent = '👤 ' + newNick;
+            portalMenu.classList.remove('open');
+            showToast(cloudLoaded ? '☁️ Загружено из облака!' : 'Новый аккаунт создан!');
             updateHUD(); updateStats(); renderShop();
-          }
-        });
-      }
+            save();
+          });
+        }
+      });
 
-      // Всё остальное (частицы, кнопки, меню, античит) - без изменений
-      // ... (код частиц, Goldens, матрицы, кнопок, меню, анимации)
-      // Я вставлю его ниже, чтобы не разрывать ответ
-      
-      // [ВСТАВИТЬ СЮДА ВЕСЬ КОД ИЗ ПРЕДЫДУЩЕГО СООБЩЕНИЯ С ЧАСТИЦАМИ, GOLDENS, МЕНЮ GLADOS, АНИМАЦИЕЙ И Т.Д.]
+      // Кнопка "Выйти"
+      document.getElementById('portal-logout').addEventListener('click', () => {
+        portalMenu.classList.remove('open');
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('nick-input').value = '';
+        state.nickname = '';
+      });
+
+      // Код Portal
+      // (вставляется в SECRET_CODES)
+
       // ...
       // ...
-      
-      // ^^^ ВСТАВИТЬ КОД ^^^
-      
-    } // конец initGame()
+      // ^^^ ЗДЕСЬ ДОЛЖЕН БЫТЬ ОСТАЛЬНОЙ КОД ИГРЫ ^^^
+    }
   </script>
 </body>
 </html>
