@@ -260,7 +260,7 @@
       <button id="code-submit">✅ Активировать</button>
       <button id="code-cancel">✖ Закрыть</button>
     </div>
-    <div id="code-hint">Например: CAKE, GLaDOS, MEGA, GOLD, CLICKER</div>
+    <div id="code-hint">Введите код вручную (только латиница)</div>
   </div>
 
   <div id="glados-menu">
@@ -287,7 +287,7 @@
         <button class="glados-btn" id="cheat-neonstorm">⚡ Неоновый шторм (200 частиц)</button>
       </div>
       <div class="glados-section">
-        <h3>Коды</h3>
+        <h3>Коды (только через кнопку)</h3>
         <button class="glados-btn" data-code="NEON">NEON</button>
         <button class="glados-btn" data-code="MEGA">MEGA</button>
         <button class="glados-btn" data-code="TURBO">TURBO</button>
@@ -296,7 +296,6 @@
         <button class="glados-btn" data-code="STAR">STAR</button>
         <button class="glados-btn" data-code="RESET">RESET</button>
         <button class="glados-btn" data-code="CAKE">CAKE</button>
-        <button class="glados-btn" data-code="CLICKER">CLICKER (вкл/выкл античит)</button>
       </div>
       <div class="glados-section">
         <h3>Действия</h3>
@@ -453,14 +452,16 @@
       // ==================== АНТИЧИТ ====================
       const anticheat = {
         clicks: [],
-        warning: 0,       // количество предупреждений (0..3)
+        warning: 0,
         penaltyTimer: 0,
         lastWarning: 0,
-        enabled: true,    // включён/выключен
+        enabled: true,
         MAX_CPS: 18,
         WINDOW: 1000,
         PENALTY_TIME: 3,
         WARN_THRESHOLD: 3,
+        COOLDOWN: 5,  // секунд между предупреждениями
+        lastWarningTime: 0,
         clickerDisabled: localStorage.getItem('neon_anticheat_disabled') === 'true'
       };
       anticheat.enabled = !anticheat.clickerDisabled;
@@ -473,15 +474,19 @@
         if (anticheat.penaltyTimer > 0) { anticheat.penaltyTimer -= 0.05; return 0; }
         const cps = anticheat.clicks.length;
         if (cps > anticheat.MAX_CPS) {
+          // Кулдаун на предупреждения
+          if (now - anticheat.lastWarningTime < anticheat.COOLDOWN * 1000) {
+            return cps; // игнорируем, пока не пройдёт кулдаун
+          }
+          anticheat.lastWarningTime = now;
           anticheat.warning++;
-          if (anticheat.warning >= 4) { // 4-й раз -> полный сброс
+          if (anticheat.warning >= 4) {
             anticheat.warning = 0;
             anticheat.clicks = [];
             showToast('☠ АНТИЧИТ: Полный сброс прогресса!', 'anticheat');
             soundAntiCheat();
             document.body.style.background = '#3a0505';
             setTimeout(() => { document.body.style.background = '#05050a'; }, 1000);
-            // Сброс всего, кроме ID и usedCodes
             state.score = 0; state.totalClicks = 0; state.totalEarned = 0;
             state.clickPower = 1; state.autoRate = 0;
             state.combo = 0; state.comboTimer = 0; state.maxCombo = 0;
@@ -492,9 +497,8 @@
             updateHUD(); updateStats(); renderShop(); save();
             return 0;
           } else {
-            showToast(`⚠️ АНТИЧИТ: Предупреждение ${anticheat.warning}/3`, 'anticheat');
+            showToast(`⚠️ АНТИЧИТ: Предупреждение ${anticheat.warning}/3 (кулдаун 5с)`, 'anticheat');
           }
-          anticheat.lastWarning = now;
         }
         return cps;
       }
@@ -1239,13 +1243,12 @@
       document.getElementById('cheat-stars').addEventListener('click', () => { spawnParticles(500); showToast('✦ Звёздный взрыв!', 'glaDOS'); });
       document.getElementById('cheat-neonstorm').addEventListener('click', () => { neonStorm(); });
 
-      // Кнопки кодов в меню
+      // Кнопки кодов в меню (без CLICKER)
       document.querySelectorAll('.glados-btn[data-code]').forEach(btn => {
         btn.addEventListener('click', () => {
           const code = btn.getAttribute('data-code');
           const c = SECRET_CODES[code];
           if (c) {
-            // Проверяем, не использован ли уже
             if (state.usedCodes.includes(code) && !c.secret) {
               showToast(`Код ${code} уже использован`, 'secret');
             } else {
