@@ -482,7 +482,7 @@
       subscribeToCloud();
       setInterval(saveNow, 3000);
 
-      // ==================== ЧАСТИЦЫ (ЕЩЁ БОЛЬШЕ ПРИ ДВИЖЕНИИ МЫШИ) ====================
+      // ==================== ЧАСТИЦЫ (текстура, больше частиц, дольше живут) ====================
       const MAX_PARTICLES_DESKTOP = 800;
       const MAX_PARTICLES_MOBILE = 400;
       const LINK_DIST = 70;
@@ -505,7 +505,8 @@
           this.vx = Math.cos(angle) * speed;
           this.vy = Math.sin(angle) * speed;
           this.color = golden ? `hsl(${45 + Math.random() * 15}, 100%, 65%)` : `hsl(${hue + Math.random() * 30}, 100%, 60%)`;
-          this.decay = golden ? 0.015 : (burst ? 0.02 : 0.008);
+          // Увеличенное время жизни (уменьшен decay)
+          this.decay = golden ? 0.008 : (burst ? 0.012 : 0.005);
         }
         update(dt) {
           const step = dt * 60;
@@ -516,9 +517,13 @@
           if (this.size > 0.2) this.size -= 0.08 * step;
         }
         draw() {
-          ctx.globalAlpha = Math.max(0, this.life);
+          const alpha = Math.max(0, this.life);
+          ctx.globalAlpha = alpha;
           ctx.fillStyle = this.color;
+          ctx.shadowBlur = 15;
+          ctx.shadowColor = this.color;
           ctx.beginPath(); ctx.arc(this.x, this.y, Math.max(0.1, this.size), 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
         }
         get dead() { return this.life <= 0 || this.size <= 0.2; }
       }
@@ -561,8 +566,15 @@
           const pulse = 1 + Math.sin(this.phase) * 0.15;
           const alpha = this.life < 1 ? this.life : 1;
           ctx.globalAlpha = alpha;
+          ctx.save();
+          ctx.shadowBlur = 30;
+          ctx.shadowColor = '#ffd700';
           ctx.fillStyle = '#ffd700';
           ctx.beginPath(); ctx.arc(this.x, this.y, this.r * pulse, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(this.x, this.y, this.r * pulse + 3, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
           ctx.globalAlpha = 1;
         }
         get dead() { return this.life <= 0; }
