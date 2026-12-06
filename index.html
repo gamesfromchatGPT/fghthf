@@ -2,12 +2,159 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Неоновый кликер — GLaDOS + Античит + Firebase</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { height: 100%; overflow: hidden; background: #05050a; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; touch-action: none; color: #fff; }
+    html, body { height: 100%; overflow: hidden; background: #05050a; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; touch-action: none; color: #fff; transition: background 0.3s; }
     canvas { display: block; cursor: pointer; }
+    
+    /* Мобильный режим */
+    body.mobile-mode #shop { width: 160px; right: 4px; gap: 3px; }
+    body.mobile-mode .upgrade { padding: 6px 8px; border-radius: 6px; }
+    body.mobile-mode .upgrade .title { font-size: 11px; }
+    body.mobile-mode .upgrade .desc { display: none; }
+    body.mobile-mode .upgrade .cost { font-size: 9px; top: 4px; right: 4px; padding: 1px 4px; }
+    body.mobile-mode .upgrade .level { font-size: 8px; bottom: 4px; right: 4px; }
+    body.mobile-mode #btnPrestige { padding: 8px; font-size: 11px; }
+    body.mobile-mode #score { font-size: 36px; }
+    body.mobile-mode #score small { font-size: 10px; }
+    body.mobile-mode #hud { top: 8px; }
+    body.mobile-mode #combo { font-size: 13px; }
+    body.mobile-mode #cps { font-size: 10px; }
+    body.mobile-mode #prestige-hud { font-size: 10px; }
+    body.mobile-mode #controls { bottom: 8px; left: 8px; flex-wrap: wrap; gap: 4px; }
+    body.mobile-mode #controls button { padding: 6px 10px; font-size: 10px; }
+    body.mobile-mode #player-id { font-size: 9px; margin-left: 4px; }
+    body.mobile-mode #stats { font-size: 9px; bottom: 8px; right: 8px; }
+    body.mobile-mode #toast { font-size: 11px; padding: 8px 12px; bottom: 60px; }
+    body.mobile-mode #glados-menu { width: 96vw; max-height: 90vh; }
+    body.mobile-mode .glados-btn { padding: 6px; font-size: 10px; }
+    body.mobile-mode #secret-input { bottom: 80px; padding: 6px 12px; font-size: 12px; }
+    body.mobile-mode #code-panel { width: 94vw; padding: 10px; }
+    body.mobile-mode .code-key { width: 30px; height: 34px; font-size: 13px; }
+    
+    /* Кнопка переключения */
+    #btnMobile {
+      position: fixed; bottom: 16px; right: 16px;
+      z-index: 300;
+      background: rgba(20, 20, 40, 0.9);
+      border: 2px solid #8af;
+      color: #8af;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font: 700 12px system-ui;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.15s;
+      box-shadow: 0 0 15px rgba(120, 180, 255, 0.4);
+    }
+    #btnMobile:hover { background: rgba(120, 180, 255, 0.2); box-shadow: 0 0 25px rgba(120, 180, 255, 0.8); }
+    body.mobile-mode #btnMobile { bottom: 8px; right: 8px; padding: 6px 10px; font-size: 10px; }
+    
+    /* Кнопка ввода кода */
+    #btnCode {
+      position: fixed; bottom: 60px; right: 16px;
+      z-index: 300;
+      background: rgba(20, 40, 20, 0.9);
+      border: 2px solid #0f0;
+      color: #0f0;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font: 700 12px system-ui;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.15s;
+      box-shadow: 0 0 15px rgba(0, 255, 0, 0.4);
+    }
+    #btnCode:hover { background: rgba(0, 255, 0, 0.2); box-shadow: 0 0 25px rgba(0, 255, 0, 0.8); }
+    body.mobile-mode #btnCode { bottom: 48px; right: 8px; padding: 6px 10px; font-size: 10px; }
+    
+    /* Панель ввода кода */
+    #code-panel {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      width: 340px; max-width: 94vw;
+      background: rgba(5, 20, 5, 0.97);
+      border: 2px solid #0f0;
+      border-radius: 12px;
+      box-shadow: 0 0 40px rgba(0, 255, 0, 0.6);
+      z-index: 400;
+      display: none;
+      flex-direction: column;
+      padding: 16px;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      font-family: 'Courier New', monospace;
+    }
+    #code-panel.open { display: flex; opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    #code-display {
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid #0f0;
+      border-radius: 6px;
+      padding: 10px;
+      font: 700 18px 'Courier New', monospace;
+      color: #0f0;
+      text-align: center;
+      letter-spacing: 4px;
+      min-height: 44px;
+      margin-bottom: 12px;
+      text-shadow: 0 0 10px #0f0;
+    }
+    #code-keys {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .code-key {
+      background: rgba(0, 255, 0, 0.1);
+      border: 1px solid rgba(0, 255, 0, 0.5);
+      color: #0f0;
+      width: 36px; height: 40px;
+      border-radius: 6px;
+      font: 700 15px 'Courier New', monospace;
+      cursor: pointer;
+      transition: all 0.1s;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .code-key:hover { background: rgba(0, 255, 0, 0.3); }
+    .code-key:active { background: rgba(0, 255, 0, 0.5); transform: scale(0.95); }
+    .code-key.wide { grid-column: span 2; width: auto; }
+    #code-actions {
+      display: flex; gap: 8px;
+    }
+    #code-actions button {
+      flex: 1;
+      padding: 10px;
+      border-radius: 6px;
+      font: 700 12px 'Courier New', monospace;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 1px;
+    }
+    #code-submit {
+      background: rgba(0, 255, 0, 0.15);
+      border: 1px solid #0f0;
+      color: #0f0;
+    }
+    #code-submit:hover { background: rgba(0, 255, 0, 0.3); box-shadow: 0 0 15px rgba(0, 255, 0, 0.5); }
+    #code-cancel {
+      background: rgba(255, 0, 0, 0.1);
+      border: 1px solid rgba(255, 80, 80, 0.6);
+      color: #ff6060;
+    }
+    #code-cancel:hover { background: rgba(255, 0, 0, 0.25); }
+    #code-hint {
+      font-size: 10px;
+      color: rgba(0, 255, 0, 0.5);
+      text-align: center;
+      margin-top: 8px;
+      letter-spacing: 1px;
+    }
+    
     #hud { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 10; }
     #score { font-size: 56px; font-weight: 800; letter-spacing: -1px; background: linear-gradient(180deg, #fff, #8af); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 20px rgba(120, 180, 255, 0.6)); transition: transform 0.1s; }
     #score.bump { transform: scale(1.08); }
@@ -32,7 +179,7 @@
     #btnPrestige:hover:not(.disabled) { border-color: #d8aaff; box-shadow: 0 0 24px rgba(200, 130, 255, 0.5); transform: translateX(-4px); }
     #btnPrestige.disabled { opacity: 0.35; cursor: not-allowed; }
     #btnPrestige small { display: block; font-size: 11px; font-weight: 500; opacity: 0.7; margin-top: 3px; }
-    #controls { position: fixed; bottom: 16px; left: 16px; display: flex; gap: 8px; align-items: center; z-index: 10; }
+    #controls { position: fixed; bottom: 16px; left: 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; z-index: 10; }
     #controls button { background: rgba(20, 20, 40, 0.8); border: 1px solid rgba(120, 180, 255, 0.4); color: #fff; padding: 8px 14px; border-radius: 8px; font: 600 12px system-ui; cursor: pointer; backdrop-filter: blur(8px); transition: all 0.15s; }
     #controls button:hover { border-color: #8af; box-shadow: 0 0 16px rgba(120, 180, 255, 0.4); }
     #player-id { font: 11px 'Courier New', monospace; color: #0f0; opacity: 0.7; margin-left: 8px; text-shadow: 0 0 5px #0f0; }
@@ -41,7 +188,7 @@
     @keyframes floatUp { 0% { transform: translate(-50%, 0) scale(0.8); opacity: 1; } 100% { transform: translate(-50%, -80px) scale(1.3); opacity: 0; } }
     #stats { position: fixed; bottom: 16px; right: 16px; font: 11px 'Courier New', monospace; color: rgba(255,255,255,0.5); text-align: right; line-height: 1.6; z-index: 10; pointer-events: none; }
     #stats b { color: rgba(200, 220, 255, 0.9); }
-    #toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: rgba(20, 20, 40, 0.9); border: 1px solid #8af; color: #fff; padding: 10px 20px; border-radius: 8px; font: 600 13px system-ui; z-index: 100; pointer-events: none; opacity: 0; transition: opacity 0.3s, transform 0.3s; }
+    #toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: rgba(20, 20, 40, 0.9); border: 1px solid #8af; color: #fff; padding: 10px 20px; border-radius: 8px; font: 600 13px system-ui; z-index: 500; pointer-events: none; opacity: 0; transition: opacity 0.3s, transform 0.3s; }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(-10px); }
     #toast.prestige { border-color: #d8aaff; box-shadow: 0 0 24px rgba(200, 130, 255, 0.6); }
     #toast.secret { border-color: #0f0; box-shadow: 0 0 24px rgba(0, 255, 0, 0.7); color: #0f0; font-family: 'Courier New', monospace; }
@@ -95,12 +242,26 @@
   <div id="shop"></div>
   <div id="controls">
     <button id="btnReset">Сброс</button>
-    <button id="btnCloudLoad" style="border-color:#0f0;color:#0f0;">☁️ Загрузить из облака</button>
+    <button id="btnCloudLoad" style="border-color:#0f0;color:#0f0;">☁️ Облако</button>
     <span id="player-id">ID: загрузка...</span>
   </div>
   <div id="stats"></div>
   <div id="toast"></div>
   <div id="secret-input"></div>
+
+  <button id="btnMobile">📱 Мобильный</button>
+  <button id="btnCode">⌨️ Ввести код</button>
+
+  <!-- Панель ввода кода -->
+  <div id="code-panel">
+    <div id="code-display"></div>
+    <div id="code-keys"></div>
+    <div id="code-actions">
+      <button id="code-submit">✅ Активировать</button>
+      <button id="code-cancel">✖ Закрыть</button>
+    </div>
+    <div id="code-hint">Например: CAKE, GLaDOS, MEGA, GOLD, CLICKER</div>
+  </div>
 
   <div id="glados-menu">
     <div id="glados-header"><h2>GLaDOS v3.11</h2><div class="eye"></div><button id="glados-close">×</button></div>
@@ -124,6 +285,18 @@
         <button class="glados-btn" id="cheat-matrix">🟩 Матрица (15с)</button>
         <button class="glados-btn" id="cheat-stars">✦ Звёздный взрыв (500)</button>
         <button class="glados-btn" id="cheat-neonstorm">⚡ Неоновый шторм (200 частиц)</button>
+      </div>
+      <div class="glados-section">
+        <h3>Коды</h3>
+        <button class="glados-btn" data-code="NEON">NEON</button>
+        <button class="glados-btn" data-code="MEGA">MEGA</button>
+        <button class="glados-btn" data-code="TURBO">TURBO</button>
+        <button class="glados-btn" data-code="INFINITY">INFINITY</button>
+        <button class="glados-btn" data-code="GOLD">GOLD</button>
+        <button class="glados-btn" data-code="STAR">STAR</button>
+        <button class="glados-btn" data-code="RESET">RESET</button>
+        <button class="glados-btn" data-code="CAKE">CAKE</button>
+        <button class="glados-btn" data-code="CLICKER">CLICKER (вкл/выкл античит)</button>
       </div>
       <div class="glados-section">
         <h3>Действия</h3>
@@ -157,6 +330,100 @@
       resize();
       window.addEventListener('resize', resize);
 
+      // ==================== ПЕРЕКЛЮЧАТЕЛЬ МОБИЛЬНОГО РЕЖИМА ====================
+      const btnMobile = document.getElementById('btnMobile');
+      const isMobileMode = localStorage.getItem('neon_mobile_mode') === 'true';
+      
+      function applyMobileMode(on) {
+        if (on) {
+          document.body.classList.add('mobile-mode');
+          btnMobile.textContent = '💻 Десктоп';
+          localStorage.setItem('neon_mobile_mode', 'true');
+        } else {
+          document.body.classList.remove('mobile-mode');
+          btnMobile.textContent = '📱 Мобильный';
+          localStorage.setItem('neon_mobile_mode', 'false');
+        }
+        setTimeout(resize, 50);
+      }
+      applyMobileMode(isMobileMode);
+      btnMobile.addEventListener('click', () => {
+        applyMobileMode(!document.body.classList.contains('mobile-mode'));
+      });
+
+      // ==================== ПАНЕЛЬ ВВОДА КОДА ====================
+      const codePanel = document.getElementById('code-panel');
+      const codeDisplay = document.getElementById('code-display');
+      const codeKeys = document.getElementById('code-keys');
+      let currentCode = '';
+
+      function openCodePanel() {
+        codePanel.classList.add('open');
+        currentCode = '';
+        codeDisplay.textContent = '';
+        codeDisplay.style.color = '#0f0';
+      }
+      function closeCodePanel() {
+        codePanel.classList.remove('open');
+      }
+      function updateCodeDisplay() {
+        codeDisplay.textContent = currentCode;
+      }
+
+      // Генерация клавиш A-Z
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+      letters.forEach(letter => {
+        const key = document.createElement('div');
+        key.className = 'code-key';
+        key.textContent = letter;
+        key.addEventListener('click', () => {
+          if (currentCode.length < 12) {
+            currentCode += letter;
+            updateCodeDisplay();
+          }
+        });
+        codeKeys.appendChild(key);
+      });
+      // Кнопка стереть
+      const backspace = document.createElement('div');
+      backspace.className = 'code-key wide';
+      backspace.textContent = '⌫';
+      backspace.addEventListener('click', () => {
+        currentCode = currentCode.slice(0, -1);
+        updateCodeDisplay();
+      });
+      codeKeys.appendChild(backspace);
+
+      document.getElementById('btnCode').addEventListener('click', openCodePanel);
+      document.getElementById('code-cancel').addEventListener('click', closeCodePanel);
+      document.getElementById('code-submit').addEventListener('click', () => {
+        if (currentCode.length > 0) {
+          const code = currentCode;
+          currentCode = '';
+          updateCodeDisplay();
+          // Ищем в SECRET_CODES
+          const found = Object.keys(SECRET_CODES).find(k => k.toUpperCase() === code.toUpperCase());
+          if (found) {
+            const c = SECRET_CODES[found];
+            if (state.usedCodes.includes(found) && !c.secret) {
+              showToast(`Код ${found} уже использован`, 'secret');
+            } else {
+              if (!state.usedCodes.includes(found)) state.usedCodes.push(found);
+              c.effect();
+              showToast(`🔓 Код "${found}" активирован!`, found === 'GLaDOS' ? 'glaDOS' : 'secret');
+              save();
+            }
+          } else {
+            codeDisplay.textContent = '❌ НЕВЕРНЫЙ КОД';
+            codeDisplay.style.color = '#ff3030';
+            setTimeout(() => {
+              codeDisplay.textContent = '';
+              codeDisplay.style.color = '#0f0';
+            }, 1200);
+          }
+        }
+      });
+
       let audioCtx = null;
       function initAudio() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } }
       function playTone(freq, duration = 0.08, type = 'sine', volume = 0.08) {
@@ -183,10 +450,20 @@
         setTimeout(() => playTone(150, 0.4, 'sawtooth', 0.1), 150);
       }
 
+      // ==================== АНТИЧИТ ====================
       const anticheat = {
-        clicks: [], warning: 0, penaltyTimer: 0, lastWarning: 0, enabled: true,
-        MAX_CPS: 18, WINDOW: 1000, PENALTY_TIME: 3, WARN_THRESHOLD: 3
+        clicks: [],
+        warning: 0,       // количество предупреждений (0..3)
+        penaltyTimer: 0,
+        lastWarning: 0,
+        enabled: true,    // включён/выключен
+        MAX_CPS: 18,
+        WINDOW: 1000,
+        PENALTY_TIME: 3,
+        WARN_THRESHOLD: 3,
+        clickerDisabled: localStorage.getItem('neon_anticheat_disabled') === 'true'
       };
+      anticheat.enabled = !anticheat.clickerDisabled;
 
       function updateAntiCheat(now) {
         if (!anticheat.enabled) return 0;
@@ -197,16 +474,25 @@
         const cps = anticheat.clicks.length;
         if (cps > anticheat.MAX_CPS) {
           anticheat.warning++;
-          if (anticheat.warning >= anticheat.WARN_THRESHOLD) {
-            anticheat.penaltyTimer = anticheat.PENALTY_TIME;
+          if (anticheat.warning >= 4) { // 4-й раз -> полный сброс
             anticheat.warning = 0;
             anticheat.clicks = [];
-            showToast('🚫 АНТИЧИТ: Автокликер обнаружен!', 'anticheat');
+            showToast('☠ АНТИЧИТ: Полный сброс прогресса!', 'anticheat');
             soundAntiCheat();
             document.body.style.background = '#3a0505';
-            setTimeout(() => { document.body.style.background = '#05050a'; }, 600);
+            setTimeout(() => { document.body.style.background = '#05050a'; }, 1000);
+            // Сброс всего, кроме ID и usedCodes
+            state.score = 0; state.totalClicks = 0; state.totalEarned = 0;
+            state.clickPower = 1; state.autoRate = 0;
+            state.combo = 0; state.comboTimer = 0; state.maxCombo = 0;
+            state.prestigePoints = 0; state.goldenCollected = 0;
+            state.cheatActive = null; state.cheatTimer = 0;
+            state.cheats = { power: 1, auto: 0, crit: 0, mult: 1, godMode: false, instantBuy: false, menuUnlocked: false };
+            for (const k in state.upgrades) state.upgrades[k].level = 0;
+            updateHUD(); updateStats(); renderShop(); save();
+            return 0;
           } else {
-            showToast(`⚠️ Предупреждение античита (${anticheat.warning}/${anticheat.WARN_THRESHOLD})`, 'anticheat');
+            showToast(`⚠️ АНТИЧИТ: Предупреждение ${anticheat.warning}/3`, 'anticheat');
           }
           anticheat.lastWarning = now;
         }
@@ -247,7 +533,6 @@
         }
       };
 
-      // Генерация ID и вывод на экран
       let playerId = localStorage.getItem('neon_player_id');
       if (!playerId) {
         playerId = 'player_' + Math.random().toString(36).substring(2, 10);
@@ -501,6 +786,14 @@
           prestigeHud.textContent = `🚫 АНТИЧИТ: ${Math.ceil(anticheat.penaltyTimer)}с`;
           prestigeHud.style.color = '#ff6060';
           prestigeHud.style.textShadow = '0 0 10px #ff3030';
+        } else if (anticheat.enabled && anticheat.warning > 0) {
+          prestigeHud.textContent = `⚠️ АНТИЧИТ: ${anticheat.warning}/3 предупреждений`;
+          prestigeHud.style.color = '#ff8c00';
+          prestigeHud.style.textShadow = '0 0 10px #ff8c00';
+        } else if (!anticheat.enabled) {
+          prestigeHud.textContent = '🛡️ Античит отключен';
+          prestigeHud.style.color = '#0f0';
+          prestigeHud.style.textShadow = '0 0 10px #0f0';
         } else {
           prestigeHud.style.color = '';
           prestigeHud.style.textShadow = '';
@@ -698,7 +991,20 @@
         'STAR': { name: 'Звёздный дождь', effect: () => spawnParticles(200) },
         'RESET': { name: 'Сброс читов', effect: () => { state.cheatActive = null; state.cheatTimer = 0; showToast('Читы сброшены', 'secret'); } },
         'GLaDOS': { name: 'Чит-меню GLaDOS', effect: () => openGLaDOS(), secret: true },
-        'CAKE': { name: 'Торт-дождь', effect: () => startCakeRain() }
+        'CAKE': { name: 'Торт-дождь', effect: () => startCakeRain() },
+        'CLICKER': { name: 'Отключить/включить античит', effect: () => {
+          anticheat.clickerDisabled = !anticheat.clickerDisabled;
+          anticheat.enabled = !anticheat.clickerDisabled;
+          localStorage.setItem('neon_anticheat_disabled', anticheat.clickerDisabled);
+          if (anticheat.enabled) {
+            anticheat.warning = 0;
+            showToast('🛡️ Античит включен', 'secret');
+          } else {
+            showToast('🛡️ Античит отключен (навсегда)', 'secret');
+          }
+          updateHUD();
+          save();
+        }}
       };
 
       function activateCheat(type) {
@@ -770,6 +1076,7 @@
         if (e.key === 'Escape') {
           const menu = document.getElementById('glados-menu');
           if (menu.classList.contains('open')) { closeGLaDOS(); return; }
+          closeCodePanel();
         }
         const key = e.key;
         if (key.length === 1 && /[a-zA-Z]/.test(key)) {
@@ -931,6 +1238,25 @@
       });
       document.getElementById('cheat-stars').addEventListener('click', () => { spawnParticles(500); showToast('✦ Звёздный взрыв!', 'glaDOS'); });
       document.getElementById('cheat-neonstorm').addEventListener('click', () => { neonStorm(); });
+
+      // Кнопки кодов в меню
+      document.querySelectorAll('.glados-btn[data-code]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const code = btn.getAttribute('data-code');
+          const c = SECRET_CODES[code];
+          if (c) {
+            // Проверяем, не использован ли уже
+            if (state.usedCodes.includes(code) && !c.secret) {
+              showToast(`Код ${code} уже использован`, 'secret');
+            } else {
+              if (!state.usedCodes.includes(code)) state.usedCodes.push(code);
+              c.effect();
+              showToast(`🔓 Код "${code}" активирован!`, code === 'GLaDOS' ? 'glaDOS' : 'secret');
+              save();
+            }
+          }
+        });
+      });
 
       document.getElementById('cheat-maxup').addEventListener('click', () => {
         for (const k in state.upgrades) state.upgrades[k].level += 10;
