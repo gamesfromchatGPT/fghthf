@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Неоновый кликер — GLaDOS + Античит + Firebase</title>
+  <title>Неоновый кликер — улучшенная версия</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     html, body { height: 100%; overflow: hidden; background: #05050a; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; user-select: none; touch-action: none; color: #fff; transition: background 0.3s; }
@@ -269,14 +269,22 @@
         isMobile = on;
         document.body.classList.toggle('mobile-mode', on);
         btnMobile.textContent = on ? '💻 Десктоп' : '📱 Мобильный';
-        localStorage.setItem('neon_mobile_mode', on);
+        try { localStorage.setItem('neon_mobile_mode', String(on)); } catch (e) {}
         setTimeout(resize, 50);
       }
-      applyMobileMode(localStorage.getItem('neon_mobile_mode') === 'true');
+      let savedMobileMode = false;
+      try { savedMobileMode = localStorage.getItem('neon_mobile_mode') === 'true'; } catch (e) {}
+      applyMobileMode(savedMobileMode);
       btnMobile.addEventListener('click', () => applyMobileMode(!isMobile));
 
       let audioCtx = null;
-      function initAudio() { if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } }
+      function initAudio() {
+        if (!audioCtx) {
+          try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+          catch (e) { console.warn('Web Audio недоступен:', e); }
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      }
       function playTone(freq, duration = 0.08, type = 'sine', volume = 0.08) {
         if (!audioCtx) return;
         const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
@@ -327,7 +335,7 @@
         const cutoff = now - anticheat.WINDOW;
         const idx = binSearch(anticheat.clicks, cutoff);
         if (idx > 0) anticheat.clicks.splice(0, idx);
-        if (anticheat.penaltyTimer > 0) { anticheat.penaltyTimer -= 0.05; return 0; }
+        if (anticheat.penaltyTimer > 0) return 0;
         const cps = anticheat.clicks.length;
         if (cps > anticheat.MAX_CPS) {
           if (now - anticheat.lastWarningTime < 500) return cps;
@@ -426,19 +434,24 @@
         saveTimer = setTimeout(() => { saveTimer = null; saveNow(); }, 1000);
       }
 
+      window.addEventListener('pagehide', () => {
+        if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+        saveNow();
+      });
+
       function load() {
         try {
           const raw = localStorage.getItem(SAVE_KEY);
           if (!raw) return false;
           const d = JSON.parse(raw);
-          if (typeof d.score === 'number') state.score = d.score;
-          if (typeof d.totalClicks === 'number') state.totalClicks = d.totalClicks;
-          if (typeof d.totalEarned === 'number') state.totalEarned = d.totalEarned;
-          if (typeof d.clickPower === 'number') state.clickPower = d.clickPower;
-          if (typeof d.autoRate === 'number') state.autoRate = d.autoRate;
-          if (typeof d.maxCombo === 'number') state.maxCombo = d.maxCombo;
-          if (typeof d.prestigePoints === 'number') state.prestigePoints = d.prestigePoints;
-          if (typeof d.goldenCollected === 'number') state.goldenCollected = d.goldenCollected;
+          if (Number.isFinite(d.score) && d.score >= 0) state.score = d.score;
+          if (Number.isFinite(d.totalClicks) && d.totalClicks >= 0) state.totalClicks = Math.floor(d.totalClicks);
+          if (Number.isFinite(d.totalEarned) && d.totalEarned >= 0) state.totalEarned = d.totalEarned;
+          if (Number.isFinite(d.clickPower) && d.clickPower > 0) state.clickPower = d.clickPower;
+          if (Number.isFinite(d.autoRate) && d.autoRate >= 0) state.autoRate = d.autoRate;
+          if (Number.isFinite(d.maxCombo) && d.maxCombo >= 0) state.maxCombo = d.maxCombo;
+          if (Number.isFinite(d.prestigePoints) && d.prestigePoints >= 0) state.prestigePoints = Math.floor(d.prestigePoints);
+          if (Number.isFinite(d.goldenCollected) && d.goldenCollected >= 0) state.goldenCollected = Math.floor(d.goldenCollected);
           if (typeof d.soundOn === 'boolean') state.soundOn = d.soundOn;
           if (Array.isArray(d.usedCodes)) state.usedCodes = d.usedCodes;
           if (d.cheats) {
@@ -447,7 +460,7 @@
           }
           if (d.upgrades) {
             for (const k in state.upgrades) {
-              if (typeof d.upgrades[k] === 'number') state.upgrades[k].level = d.upgrades[k];
+              if (Number.isSafeInteger(d.upgrades[k]) && d.upgrades[k] >= 0) state.upgrades[k].level = Math.min(d.upgrades[k], 1000000);
             }
           }
           return true;
@@ -480,7 +493,7 @@
         });
       }
       subscribeToCloud();
-      setInterval(saveNow, 3000);
+      setInterval(() => { if (!document.hidden) saveNow(); }, 10000);
 
       // ==================== ЧАСТИЦЫ (текстура, больше частиц, дольше живут) ====================
       const MAX_PARTICLES_DESKTOP = 800;
@@ -520,7 +533,7 @@
           const alpha = Math.max(0, this.life);
           ctx.globalAlpha = alpha;
           ctx.fillStyle = this.color;
-          ctx.shadowBlur = 15;
+          ctx.shadowBlur = 8;
           ctx.shadowColor = this.color;
           ctx.beginPath(); ctx.arc(this.x, this.y, Math.max(0.1, this.size), 0, Math.PI * 2); ctx.fill();
           ctx.shadowBlur = 0;
@@ -774,18 +787,16 @@
       function handleClick(x, y) {
         initAudio();
         const now = performance.now();
-        const cps = updateAntiCheat(now);
-        if (cps > anticheat.MAX_CPS) {
-          anticheat.clicks.push(now);
-          if (anticheat.penaltyTimer > 0) { floatText(x, y, '🚫', '#ff6060', true); return; }
+        if (anticheat.penaltyTimer > 0) {
+          floatText(x, y, '🚫', '#ff6060', true);
+          return;
         }
         anticheat.clicks.push(now);
-        if (checkRegularity()) {
-          anticheat.warning = 4;
-          updateAntiCheat(now);
-          if (anticheat.penaltyTimer > 0) return;
+        updateAntiCheat(now);
+        if (anticheat.penaltyTimer > 0) {
+          floatText(x, y, '🚫', '#ff6060', true);
+          return;
         }
-        if (anticheat.penaltyTimer > 0) { floatText(x, y, '🚫', '#ff6060', true); return; }
 
         state.totalClicks++;
         state.comboTimer = 2.0;
@@ -817,23 +828,18 @@
         updateHUD(); renderShop();
       }
 
-      canvas.addEventListener('click', (e) => {
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
         for (let i = goldens.length - 1; i >= 0; i--) {
           const g = goldens[i];
-          if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < g.r + 10) { collectGolden(g); goldens.splice(i, 1); return; }
+          if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < g.r + 15) {
+            collectGolden(g);
+            goldens.splice(i, 1);
+            return;
+          }
         }
         handleClick(e.clientX, e.clientY);
       });
-
-      canvas.addEventListener('touchstart', (e) => {
-        const t = e.touches[0];
-        if (!t) return;
-        for (let i = goldens.length - 1; i >= 0; i--) {
-          const g = goldens[i];
-          if (Math.hypot(t.clientX - g.x, t.clientY - g.y) < g.r + 15) { collectGolden(g); goldens.splice(i, 1); return; }
-        }
-        handleClick(t.clientX, t.clientY);
-      }, { passive: true });
 
       let lastSpawn = 0;
       canvas.addEventListener('mousemove', (e) => {
@@ -1137,10 +1143,11 @@
 
       document.getElementById('btnCloudLoad').addEventListener('click', async () => {
         if (!window.firebaseDB) { showToast('Firebase ещё не загрузился', 'anticheat'); return; }
+        if (!window.firebaseGet) { showToast('Облачная загрузка пока недоступна', 'anticheat'); return; }
         const dbRef = window.firebaseRef(window.firebaseDB, 'players/' + playerId);
         try {
-          const snapshot = await window.firebaseOnValue(dbRef);
-          const data = snapshot.val();
+          const snapshot = await window.firebaseGet(dbRef);
+          const data = snapshot.exists() ? snapshot.val() : null;
           if (data) {
             Object.assign(state, {
               score: data.score || 0, totalClicks: data.totalClicks || 0, totalEarned: data.totalEarned || 0,
@@ -1203,6 +1210,11 @@
 
         const dt = Math.min((now - lastTime) / 1000, 0.05);
         lastTime = now;
+
+        if (anticheat.penaltyTimer > 0) {
+          anticheat.penaltyTimer = Math.max(0, anticheat.penaltyTimer - dt);
+          if (anticheat.penaltyTimer === 0) updateHUD();
+        }
 
         if (state.cheatTimer > 0) {
           state.cheatTimer -= dt;
@@ -1280,7 +1292,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-app.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-database.js";
+    import { getDatabase, ref, set, onValue, get } from "https://www.gstatic.com/firebasejs/10.0.0/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDn-VOFJHL_Ln05pcO73PqKwQOnDp2-F-Y",
@@ -1300,6 +1312,7 @@
     window.firebaseRef = ref;
     window.firebaseSet = set;
     window.firebaseOnValue = onValue;
+    window.firebaseGet = get;
 
     console.log("✅ Firebase подключен успешно!");
   </script>
